@@ -1,3 +1,4 @@
+
 <app-page-header
   title="Dashboard">
 </app-page-header>
@@ -33,82 +34,11 @@
 
   </section>
 
-  <!-- Indicadores -->
-  <section class="kpi-grid">
-    <app-kpi-card
-        [icon]="Users"
-        title="Clientes"
-        [value]="totalClientes"
-        [subtitle]="'+' + clientesNuevos + ' este mes'">
-    </app-kpi-card>
- 
-    <app-kpi-card
-        [icon]="ClipboardCheck"
-        title="Evaluaciones"
-        [value]="totalEvaluaciones"
-        [subtitle]="evaluacionesPendientes + ' pendientes'">
-    </app-kpi-card>
-
-    <app-kpi-card
-        [icon]="FileText"
-        title="Cotizaciones"
-        [value]="totalCotizaciones"
-        [subtitle]="cotizacionesEnviadas + ' enviadas'">
-    </app-kpi-card>
-
-    <app-kpi-card
-        [icon]="HardHat"
-        title="Proyectos"
-        [value]="totalProyectos"
-        [subtitle]="proyectosActivos + ' activos'">
-    </app-kpi-card>
-  </section>
-
-  <!-- Actividad -->
-   <section class="activity-grid">
-
-    <div class="card-andamio">
+  <!-- Acciones rápidas -->
+  <div class="card-andamio quick-actions-card">
 
     <h3 class="section-title">
-      <lucide-icon 
-        [img]="Calendar"
-        size="20">
-      </lucide-icon>
-      Actividad reciente
-    </h3>
-
-    <div class="activity-list">
-
-      <div class="activity-item" *ngIf="loadingActivity">
-        <p>Cargando...</p>
-      </div>
-
-      <div class="activity-item" *ngIf="!loadingActivity && recentActivity.length === 0">
-        <p>Todavía no hay actividad registrada.</p>
-      </div>
-
-      <div class="activity-item" *ngFor="let item of recentActivity">
-
-        <span class="activity-dot" [ngClass]="item.color"></span>
-
-        <div>
-
-          <strong>{{ item.title }}</strong>
-
-          <p>{{ item.subtitle }}</p>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </div>
-
-  <div class="card-andamio">
-
-    <h3 class="section-title">
-      <lucide-icon 
+      <lucide-icon
         [img]="Zap"
         size="20">
       </lucide-icon>
@@ -129,12 +59,93 @@
         Nueva Cotización
       </button>
 
+      <button class="btn-andamio" type="button" disabled>
+        Nuevo  proyecto
+      </button>
+
     </div>
 
   </div>
+
+  <!-- Indicadores -->
+  <section class="kpi-grid">
+
+    <app-kpi-card
+      [icon]="Users"
+      title="Clientes"
+      [value]="totalClientes"
+      [subtitle]="'+' + clientesNuevos + ' este mes'">
+    </app-kpi-card>
+
+    <app-kpi-card
+      [icon]="ClipboardCheck"
+      title="Evaluaciones"
+      [value]="totalEvaluaciones"
+      [subtitle]="evaluacionesPendientes + ' pendientes'">
+    </app-kpi-card>
+
+    <app-kpi-card
+      [icon]="FileText"
+      title="Cotizaciones"
+      [value]="totalCotizaciones"
+      [subtitle]="cotizacionesEnviadas + ' enviadas'">
+    </app-kpi-card>
+
+    <app-kpi-card
+      [icon]="HardHat"
+      title="Proyectos"
+      [value]="totalProyectos"
+      [subtitle]="proyectosActivos + ' activos'">
+    </app-kpi-card>
+
+  </section>
+
+  <!-- Actividad -->
+  <section class="activity-grid">
+
+    <div class="card-andamio">
+
+      <h3 class="section-title">
+        <lucide-icon
+          [img]="Calendar"
+          size="20">
+        </lucide-icon>
+        Actividad reciente
+      </h3>
+
+      <div class="activity-list">
+
+        <div class="activity-item" *ngIf="loadingActivity">
+          <p>Cargando...</p>
+        </div>
+
+        <div class="activity-item" *ngIf="!loadingActivity && recentActivity.length === 0">
+          <p>Todavía no hay actividad registrada.</p>
+        </div>
+
+        <div class="activity-item" *ngFor="let item of recentActivity">
+
+          <span class="activity-dot" [ngClass]="item.color"></span>
+
+          <div>
+
+            <strong>{{ item.title }}</strong>
+
+            <p>{{ item.subtitle }}</p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
 
   </section>
 
 </div>
 
-<app-new-quote-modal *ngIf="showNewQuoteModal" (closed)="showNewQuoteModal = false"></app-new-quote-modal>
+<app-new-quote-modal
+  *ngIf="showNewQuoteModal"
+  (closed)="showNewQuoteModal = false">
+</app-new-quote-modal>
