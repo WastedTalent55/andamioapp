@@ -1,0 +1,105 @@
+
+/* Aviso para recomendar orientación horizontal */
+
+.landscape-notice {
+  display: none;
+}
+
+@media screen and (max-width: 768px) and (orientation: portrait) {
+
+  .landscape-notice {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    width: 100%;
+    padding: 15px 16px;
+    margin-bottom: 20px;
+
+    background: linear-gradient(
+      135deg,
+      #1E293B 0%,
+      #253449 100%
+    );
+
+    border: 1px solid rgba(255, 184, 0, 0.28);
+    border-left: 3px solid var(--andamio-oro-activo);
+    border-radius: var(--radius-interactive);
+
+    color: var(--andamio-tiza);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+
+    box-sizing: border-box;
+  }
+
+  .landscape-notice-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+
+    background: rgba(255, 184, 0, 0.10);
+    border: 1px solid rgba(255, 184, 0, 0.20);
+    border-radius: 12px;
+
+    color: var(--andamio-oro-activo);
+  }
+
+  .landscape-notice-icon svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .landscape-notice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  .landscape-notice-text strong {
+    color: var(--andamio-tiza);
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .landscape-notice-text span {
+    color: var(--andamio-concreto);
+    font-family: var(--font-main);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .landscape-notice-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: transparent;
+    color: var(--andamio-concreto);
+
+    font-size: 22px;
+    cursor: pointer;
+
+    transition: var(--transition-friendly);
+  }
+
+  .landscape-notice-close:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--andamio-tiza);
+  }
+
+}
