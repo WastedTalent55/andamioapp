@@ -1,66 +1,189 @@
+
 .register-container {
-  height: 100vh;
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 30px 16px;
+  box-sizing: border-box;
   background-color: var(--andamio-fondo);
 }
 
 .auth-card {
   background: rgba(255, 255, 255, 0.03);
-  padding: 40px;
-  border-radius: 8px;
+  padding: 36px 40px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   text-align: center;
-  max-width: 400px;
-  width: 90%;
-}
-
-.btn-google {
-  background-color: white;
-  color: #333;
+  max-width: 420px;
   width: 100%;
-  padding: 12px;
-  border-radius: 4px;
+  box-sizing: border-box;
+}
+
+.logo-mini {
+  margin-bottom: 18px;
+}
+
+.logo-mini img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.auth-card h1 {
+  color: #fff;
+  font-size: 1.65rem;
+  margin: 0 0 10px;
+}
+
+.auth-card > p {
+  color: var(--andamio-concreto);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-bottom: 24px;
+}
+
+.google-wrapper {
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 10px;
-  font-weight: 700;
-  cursor: pointer;
-  border: none;
-  margin-top: 20px;
-  transition: transform 0.2s;
-}
-
-.btn-google:hover {
-  transform: translateY(-2px); /* Efecto sutil de elevación */
-}
-
-google-wrapper {
-  margin-bottom: 20px;
-  display: flex;
-  justify-content: center; /* Centra el botón oficial de Google */
+  margin: 20px 0;
 }
 
 .separator {
-  margin: 15px 0;
+  margin: 20px 0;
   color: var(--andamio-concreto);
   font-size: 0.8rem;
   text-transform: uppercase;
 }
 
-/* Estilo para el botón de email que combine con la marca [3] */
+.btn-andamio-outline,
+.btn-andamio-primary {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 16px;
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
 .btn-andamio-outline {
   background: transparent;
   color: white;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  width: 100%;
-  padding: 12px;
-  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+}
+
+.btn-andamio-outline:hover {
+  border-color: var(--andamio-oro, #FFB800);
+  background: rgba(255, 184, 0, 0.06);
+}
+
+.form-group {
+  text-align: left;
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+.form-group input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 5px;
+  color: white;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus {
+  border-color: var(--andamio-oro, #FFB800);
+}
+
+.form-group input::placeholder {
+  color: #64748b;
+}
+
+.btn-andamio-primary {
+  background: var(--andamio-oro, #FFB800);
+  color: #0f172a;
+  border: none;
+  margin-top: 8px;
+}
+
+.btn-andamio-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.btn-andamio-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-back {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 8px;
+  color: var(--andamio-concreto);
+  background: transparent;
+  border: none;
   cursor: pointer;
+}
+
+.btn-back:hover {
+  color: white;
+}
+
+.error-message {
+  color: #fca5a5 !important;
+  font-size: 0.85rem;
+  margin: 12px 0;
+}
+
+.success-message {
+  color: #86efac !important;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+
+.footer-text {
+  color: var(--andamio-concreto);
+  font-size: 0.85rem;
+  margin-top: 24px;
+}
+
+.footer-text a {
+  color: var(--andamio-oro, #FFB800);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.footer-text a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 28px 22px;
+  }
+
+  .auth-card h1 {
+    font-size: 1.4rem;
+  }
 }

@@ -1,0 +1,36 @@
+
+<div class="verify-container">
+  <div class="auth-card">
+
+    <div class="logo-mini">
+      <img src="assets/isotopo.svg" alt="Andamio Logo">
+    </div>
+
+    <ng-container *ngIf="loading">
+      <h1>Verificando tu correo</h1>
+      <p>Estamos confirmando tu dirección de correo electrónico...</p>
+      <div class="loader"></div>
+    </ng-container>
+
+    <ng-container *ngIf="!loading && verified">
+      <div class="status-icon success-icon">✓</div>
+      <h1>¡Correo verificado!</h1>
+      <p>{{ message }}</p>
+
+      <a routerLink="/login" class="btn-andamio-primary">
+        INICIAR SESIÓN
+      </a>
+    </ng-container>
+
+    <ng-container *ngIf="!loading && !verified">
+      <div class="status-icon error-icon">!</div>
+      <h1>No se pudo verificar</h1>
+      <p>{{ message }}</p>
+
+      <a routerLink="/register" class="btn-andamio-primary">
+        VOLVER AL REGISTRO
+      </a>
+    </ng-container>
+
+  </div>
+</div>

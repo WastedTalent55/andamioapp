@@ -1,1 +1,63 @@
-<p>login works!</p>
+
+<div class="login-container">
+  <div class="auth-card">
+
+    <div class="logo-mini">
+      <img src="assets/isotopo.svg" alt="Andamio Logo">
+    </div>
+
+    <h1>Bienvenido de nuevo</h1>
+    <p>Ingresa a tu espacio de trabajo en Andamio.</p>
+
+    <form (ngSubmit)="login()">
+
+      <div class="form-group">
+        <label for="email">Correo electrónico</label>
+        <input
+          id="email"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="correo@ejemplo.com"
+          autocomplete="email"
+          required>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Contraseña</label>
+        <input
+          id="password"
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="Tu contraseña"
+          autocomplete="current-password"
+          required>
+      </div>
+
+      <p *ngIf="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </p>
+
+      <button
+        type="submit"
+        class="btn-andamio-primary"
+        [disabled]="loading">
+
+        {{ loading ? 'INICIANDO SESIÓN...' : 'INICIAR SESIÓN' }}
+
+      </button>
+
+    </form>
+
+    <p class="footer-text">
+      ¿Todavía no tienes cuenta?
+      <a routerLink="/register">Crear cuenta</a>
+    </p>
+
+    <a routerLink="/" class="back-link">
+      Volver al inicio
+    </a>
+
+  </div>
+</div>

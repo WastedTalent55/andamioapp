@@ -13,8 +13,20 @@ import { WelcomeComponent } from './features/auth/welcome/welcome.component';
 import { MainLayoutComponent } from './shared/main-layout/main-layout.component'; 
 import { TenantFormComponent } from './features/tenant/tenant-form/tenant-form.component';
 import { QuotePreviewComponent } from './features/quotes/quote-preview/quote-preview.component';
+import { LoginComponent } from './features/auth/login/login.component';
+import { RegisterComponent } from './features/auth/register/register.component';
 
 export const routes: Routes = [
+    // Autenticación
+    { path: 'login', component: LoginComponent },
+    { path: 'register', component: RegisterComponent },
+
+    {
+        path: 'verify-email',
+        loadComponent: () => import('./features/auth/verify-email/verify-email.component')
+            .then(m => m.VerifyEmailComponent)
+    },
+
     // Bienvenida y Acceso
     { path: '', component: WelcomeComponent },
     {

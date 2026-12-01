@@ -7,9 +7,6 @@ import { LOCALE_ID, DEFAULT_CURRENCY_CODE } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEsMx from '@angular/common/locales/es-MX';
 
-// 🐛 FIX: antes se registraba localeEs (genérico) pero LOCALE_ID pedía 'es-MX'
-// específico — Angular exige que coincidan exacto, así que caía en el default
-// en-US sin avisar (por eso salían fechas y moneda en formato gringo).
 registerLocaleData(localeEsMx, 'es-MX');
 
 export const appConfig: ApplicationConfig = {

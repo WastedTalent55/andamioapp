@@ -88,6 +88,8 @@ export class WelcomeComponent {
     });
   }
   
-  loginWithEmail() {}
+  loginWithEmail() {
+  this.router.navigate(['/register']);
+}
   
 }
