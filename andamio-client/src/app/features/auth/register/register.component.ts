@@ -1,46 +1,144 @@
-import { Component, OnInit, inject } from '@angular/core'; 
+
+import {
+  Component,
+  NgZone,
+  OnInit,
+  AfterViewInit,
+  inject
+} from '@angular/core';
+
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
-import { Router } from '@angular/router'; 
 
 declare var google: any;
 
 @Component({
   selector: 'app-register',
   standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.css']
 })
-export class RegisterComponent implements OnInit { 
+export class RegisterComponent implements OnInit, AfterViewInit {
+
   private authService = inject(AuthService);
   private router = inject(Router);
+  private ngZone = inject(NgZone);
 
-  ngOnInit() {
-    google.accounts.id.initialize({
-      client_id: '990420064714-v1g3927kpik6bo5tqjuj4qjl86dgd9ff.apps.googleusercontent.com',
-      callback: (response: any) => this.handleGoogleLogin(response)
-    });
+  name = '';
+  email = '';
+  password = '';
+  confirmPassword = '';
 
-    google.accounts.id.renderButton(
-      document.getElementById('google-btn'),
-      { theme: 'outline', size: 'large', width: '100%' }
-    );
+  showEmailForm = false;
+  loading = false;
+  googleLoadFailed = false;
+
+  registrationMessage = '';
+  errorMessage = '';
+
+  ngOnInit() {}
+
+  ngAfterViewInit() {
+    this.waitForGoogleAndRender();
+  }
+
+  private waitForGoogleAndRender(intentos = 0) {
+    const listo = typeof google !== 'undefined' && google?.accounts?.id;
+
+    if (listo) {
+      google.accounts.id.initialize({
+        client_id: '990420064714-v1g3927kpik6bo5tqjuj4qjl86dgd9ff.apps.googleusercontent.com',
+        callback: (response: any) => this.handleGoogleLogin(response)
+      });
+
+      const contenedor = document.getElementById('google-btn');
+
+      if (contenedor) {
+        google.accounts.id.renderButton(
+          contenedor,
+          { theme: 'outline', size: 'large', width: '100%' }
+        );
+      }
+
+      return;
+    }
+
+    if (intentos < 20) {
+      setTimeout(() => this.waitForGoogleAndRender(intentos + 1), 250);
+    } else {
+      this.ngZone.run(() => {
+        this.googleLoadFailed = true;
+      });
+    }
   }
 
   handleGoogleLogin(response: any) {
-    console.log("Token real recibido de Google:", response.credential);
-
     this.authService.loginWithGoogle(response.credential).subscribe({
-      next: (res) => {
-        console.log("¡Andamio nivelado! Usuario y Tenant creados [Artifact 5].", res);
-        this.router.navigate(['/board']);
+      next: () => {
+        this.ngZone.run(() => {
+          this.router.navigate(['/dashboard']);
+        });
       },
       error: (err) => {
-        console.error("Fallo en la estructura de conexión:", err);
-        const detalle = err?.error?.message || err?.message || 'Revisa la consola.';
-        alert(`Hubo un error al crear tu cuenta: ${detalle}`);
+        this.ngZone.run(() => {
+          this.errorMessage =
+            err?.error?.message || 'No se pudo crear tu cuenta con Google.';
+        });
       }
     });
   }
 
-  signUpWithEmail(){};
+  signUpWithEmail() {
+    this.showEmailForm = true;
+    this.errorMessage = '';
+    this.registrationMessage = '';
+  }
+
+  register() {
+    this.errorMessage = '';
+    this.registrationMessage = '';
+
+    if (!this.name.trim() || !this.email.trim() ||
+        !this.password || !this.confirmPassword) {
+      this.errorMessage = 'Completa todos los campos.';
+      return;
+    }
+
+    if (this.password.length < 8) {
+      this.errorMessage = 'La contraseña debe tener al menos 8 caracteres.';
+      return;
+    }
+
+    if (this.password !== this.confirmPassword) {
+      this.errorMessage = 'Las contraseñas no coinciden.';
+      return;
+    }
+
+    this.loading = true;
+
+    this.authService.registerWithEmail(
+      this.name.trim(),
+      this.email.trim(),
+      this.password
+    ).subscribe({
+      next: (response) => {
+        this.loading = false;
+        this.registrationMessage =
+          response.message || 'Revisa tu correo para verificar tu cuenta.';
+
+        this.name = '';
+        this.email = '';
+        this.password = '';
+        this.confirmPassword = '';
+      },
+      error: (err) => {
+        this.loading = false;
+        this.errorMessage =
+          err?.error?.message || 'No se pudo completar el registro.';
+      }
+    });
+  }
 }
