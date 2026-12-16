@@ -1,10 +1,13 @@
 
 const db = require('../config/db');
 
+// Calendar dates stay YYYY-MM-DD. Preserve normal TIMESTAMP and DATETIME parsing.
+const readProjects = (sql, values) => db.query({ sql, dateStrings: ['DATE'] }, values);
+
 const Project = {
 
     getByQuoteId: async (quoteId, tenantId) => {
-        const [rows] = await db.query(
+        const [rows] = await readProjects(
             'SELECT * FROM projects WHERE quote_id = ? AND tenant_id = ?',
             [quoteId, tenantId]
         );
@@ -62,7 +65,7 @@ const Project = {
     },
 
     getAllByTenant: async (tenantId) => {
-        const [rows] = await db.query(
+        const [rows] = await readProjects(
             `
             SELECT
                 p.*,
@@ -85,7 +88,7 @@ const Project = {
     },
 
     getById: async (id, tenantId) => {
-        const [rows] = await db.query(
+        const [rows] = await readProjects(
             `
             SELECT
                 p.*,
