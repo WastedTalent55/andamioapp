@@ -184,7 +184,7 @@
       <div class="quote-actions">
         <button
           class="btn-action primary"
-          (click)="acceptQuote()">
+          [disabled]="accepting || deleting" (click)="acceptQuote()">
           <lucide-icon
             [img]="CircleCheck"
             size="18">
@@ -204,7 +204,7 @@
           <button
             class="btn-icon warning"
             title="Cotización rechazada"
-            [disabled]="deleting"
+            [disabled]="deleting || accepting"
             (click)="rejectQuote($event)">
             <lucide-icon
               [img]="CircleX"
@@ -214,7 +214,7 @@
           <button
             class="btn-icon delete"
             title="Eliminar cotización"
-            [disabled]="deleting"
+            [disabled]="deleting || accepting"
             (click)="deleteQuoteCard($event)">
             <lucide-icon
               [img]="Trash2"
@@ -226,3 +226,6 @@
     }
   </div>
 </div>
+@if (result) {
+  <app-project-result [result]="result" (dismissed)="refreshAfterAcceptance()"></app-project-result>
+}

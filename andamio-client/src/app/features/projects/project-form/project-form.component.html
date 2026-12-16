@@ -42,3 +42,6 @@
     </button>
   </form>
 </div>
+@if (result) {
+  <app-project-result [result]="result" (dismissed)="closeForm()"></app-project-result>
+}

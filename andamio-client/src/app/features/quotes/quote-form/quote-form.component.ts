@@ -172,7 +172,6 @@ export class QuoteFormComponent implements OnInit {
       const quote = res.data;
 
       if (quote && (quote.quote_id || quote.id)) {
-        console.log("Cotización encontrada, entrando en modo edición:", quote);
 
         this.isEditMode = true;
         this.quoteId = quote.quote_id || quote.id;
@@ -192,7 +191,6 @@ export class QuoteFormComponent implements OnInit {
         this.updateTotals();
 
       } else {
-        console.log("Modo creación: No se encontró cotización previa.");
         this.isEditMode = false;
         this.quoteId = undefined;
         this.updateTotals();
@@ -271,12 +269,16 @@ export class QuoteFormComponent implements OnInit {
     if (this.isEditMode && this.quoteId) {
       this.quoteService.updateQuote(this.quoteId, finalData).subscribe({
         next: (res) => {
-          if (res.data?.versioned) {
+          if (!res.success || !res.quoteId) {
+            alert('No se pudo identificar la versión guardada.');
+            return;
+          }
+          if (res.versioned) {
             alert(`✅ El cliente ya había recibido esta cotización, así que se creó la versión ${this.currentVersion + 1} sin perder el historial.`);
           } else {
             alert('✅ CAMBIOS GUARDADOS CORRECTAMENTE');
           }
-          this.location.back();
+          void this.router.navigate(['/quotes/preview', res.quoteId], { replaceUrl: true });
         },
         error: (err) => {
           console.error('Error al actualizar cotización:', err);

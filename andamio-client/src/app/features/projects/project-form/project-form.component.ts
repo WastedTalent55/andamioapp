@@ -1,3 +1,5 @@
+import { ProjectResultComponent } from '../../../shared/ui/project-result.component';
+import { CreateProjectResponse } from '../../../core/services/project.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,7 +13,7 @@ import { LucideAngularModule, X, HardHat } from 'lucide-angular';
 @Component({
   selector: 'app-project-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
+  imports: [ProjectResultComponent, CommonModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './project-form.component.html',
   styleUrl: './project-form.component.css'
 })
@@ -29,6 +31,7 @@ export class ProjectFormComponent implements OnInit {
   quoteId!: number;
   quoteData: (Quote & { items: QuoteItem[] }) | null = null;
   submitting = false;
+  result?: CreateProjectResponse;
 
   projectForm: FormGroup = this.fb.group({
     project_name: ['', Validators.required],
@@ -70,23 +73,17 @@ export class ProjectFormComponent implements OnInit {
       next: (res) => {
         this.submitting = false;
 
-        if (res.data?.projectId) {
+        if (!res.data?.projectId) {
+          alert('No se recibió el identificador del proyecto.');
+        } else if (res.data.outcome === 'created') {
           this.router.navigate(['/projects', res.data.projectId, 'execution']);
         } else {
-          this.router.navigate(['/board']);
+          this.result = res.data;
         }
       },
       error: (err) => {
         this.submitting = false;
-
-        if (err.status === 409) {
-          alert('⚠️ Esta cotización ya tiene un proyecto asociado.');
-          this.router.navigate(['/board']);
-          return;
-        }
-
-        alert('❌ No se pudo crear el proyecto. Revisa la consola.');
-        console.error(err);
+        alert(err.error?.message || 'No se pudo guardar el proyecto.');
       }
     });
   }

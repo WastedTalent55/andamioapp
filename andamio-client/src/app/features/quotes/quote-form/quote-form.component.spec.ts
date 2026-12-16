@@ -14,7 +14,7 @@ describe('QuoteForm special conditions', () => {
   beforeEach(async () => {
     quotes = jasmine.createSpyObj('QuoteService', ['getQuoteById', 'getQuoteByEvaluationId', 'createQuote', 'updateQuote']);
     quotes.createQuote.and.returnValue(of({success: true, data: {quoteId: 9}}));
-    quotes.updateQuote.and.returnValue(of({success: true, data: {quoteId: 9, versioned: false}}));
+    quotes.updateQuote.and.returnValue(of({success: true, quoteId: 9, versioned: false}));
     route = {snapshot: {paramMap: convertToParamMap({customerId: 1})}};
     await TestBed.configureTestingModule({imports: [QuoteFormComponent], providers: [
       {provide: QuoteService, useValue: quotes},
@@ -73,6 +73,17 @@ describe('QuoteForm special conditions', () => {
     expect(fixture.nativeElement.querySelector('#special-conditions-error').getAttribute('role')).toBe('alert');
   });
   for (const throughEvaluation of [false, true]) {
+    it('opens the saved revision for ' + (throughEvaluation ? 'evaluation' : 'direct') + ' edits', () => {
+      route.snapshot.paramMap = convertToParamMap(throughEvaluation ? {evaluationId: 7} : {id: 9});
+      const response: any = of({success: true, data: {quote_id: 9, customer_id: 1, delivery_time: 3, items: []}});
+      quotes.getQuoteById.and.returnValue(response);
+      quotes.getQuoteByEvaluationId.and.returnValue(response);
+      quotes.updateQuote.and.returnValue(of({success: true, quoteId: 12, versioned: true}));
+      start();
+      component.onSubmit();
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledOnceWith(['/quotes/preview', 12], {replaceUrl: true});
+      expect(TestBed.inject(Location).back).not.toHaveBeenCalled();
+    });
     for (const conditions of [null, 'Acuerdo anterior\nñ']) {
       it(`loads and edits ${throughEvaluation ? 'evaluation' : 'direct'} quote with ${conditions === null ? 'legacy NULL' : 'conditions'}`, () => {
         route.snapshot.paramMap = convertToParamMap(throughEvaluation ? {evaluationId: 7} : {id: 9});
@@ -81,6 +92,7 @@ describe('QuoteForm special conditions', () => {
         start(); expect(component.quoteForm.value.special_conditions).toBe(conditions ?? '');
         expect(component.quoteForm.value.down_payment_percent).toBe(37);
         component.quoteForm.patchValue({special_conditions: 'Cambio'}); component.onSubmit();
+        expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/quotes/preview', 9], {replaceUrl: true});
         expect(quotes.updateQuote.calls.mostRecent().args[1].special_conditions).toBe('Cambio');
         expect(quotes.updateQuote.calls.mostRecent().args[1].down_payment_percent).toBe(37);
         component.quoteForm.patchValue({special_conditions: ''}); component.onSubmit();

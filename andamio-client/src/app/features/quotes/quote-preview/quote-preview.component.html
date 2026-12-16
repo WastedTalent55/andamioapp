@@ -8,7 +8,17 @@
         </button>
       </div>
 
-      <h2>Cotización</h2>
+      <h2>Cotización<span *ngIf="quoteData"> · V{{ quoteData.version_number }}</span></h2>
+      @if (quoteData && !isCurrent) {
+        <div class="history-notice" role="status">
+          Versión histórica · Solo lectura
+          @if (currentVersion; as current) {
+            <button type="button" (click)="viewVersion(current)" [disabled]="updatingStatus">
+              Volver a la vigente (V{{ current.version_number }})
+            </button>
+          }
+        </div>
+      }
 
       <app-status-badge
         *ngIf="quoteData"
@@ -23,7 +33,7 @@
       <div class="quick-actions no-print" *ngIf="quoteData">
         <button
           class="icon-action"
-          *ngIf="quoteData.status === 'borrador'"
+          *ngIf="isCurrent && quoteData.status === 'borrador'"
           [disabled]="updatingStatus"
           (click)="markAsSent()"
           title="Marcar como enviada">
@@ -31,7 +41,7 @@
           <span>Enviar</span>
         </button>
 
-        <button class="icon-action" (click)="editQuote()" title="Editar cotización">
+        <button *ngIf="isCurrent" class="icon-action" (click)="editQuote()" title="Editar cotización">
           <lucide-icon [img]="Pencil" size="17"></lucide-icon>
           <span>Editar</span>
         </button>
@@ -41,83 +51,96 @@
           <span>PDF</span>
         </button>
 
-        <button class="icon-action" (click)="sendWhatsApp()" title="Enviar por WhatsApp">
+        <button *ngIf="isCurrent" class="icon-action" (click)="sendWhatsApp()" title="Enviar por WhatsApp">
           <lucide-icon [img]="MessageCircle" size="17"></lucide-icon>
           <span>WhatsApp</span>
         </button>
       </div>
 
-      <h3 class="sidebar-section-title">MARCA</h3>
-      <div class="card-andamio preview-toolbar">
-        <div class="color-control">
-          <div class="color-info">
-            <label class="control-title">Color de identidad</label>
-            <span class="control-description">Este color aparecerá en la cotización y en el PDF.</span>
-          </div>
-          <div class="color-picker-row">
-            <input type="color" [(ngModel)]="selectedColor" class="color-picker">
-            <span class="color-code">{{ selectedColor }}</span>
-          </div>
-        </div>
-
-        <div class="logo-shape-control" *ngIf="tenantConfig?.logo">
-          <label class="control-title">Forma del logo</label>
-          <div class="shape-toggle">
-            <button
-              type="button"
-              class="shape-option"
-              [class.active]="logoShape === 'square'"
-              (click)="setLogoShape('square')"
-              title="Cuadrado">
-              <span class="shape-preview shape-square"></span>
-            </button>
-            <button
-              type="button"
-              class="shape-option"
-              [class.active]="logoShape === 'circle'"
-              (click)="setLogoShape('circle')"
-              title="Redondo">
-              <span class="shape-preview shape-circle"></span>
-            </button>
-          </div>
-        </div>
-
-        <button class="btn-andamio btn-brand-save" (click)="saveColorDefault()">Guardar como predeterminado</button>
-      </div>
-
-      <ng-container *ngIf="quoteData">
-        <ng-container *ngIf="quoteData.status === 'enviada' || quoteData.status === 'aceptada' || quoteData.status === 'rechazada'">
-          <h3 class="sidebar-section-title">ESTADO</h3>
-          <div class="card-andamio action-toolbar no-print">
-            <div class="toolbar-actions" *ngIf="quoteData.status === 'enviada'">
-              <button class="sidebar-btn" [disabled]="updatingStatus" (click)="markAsAccepted()">
-                <lucide-icon [img]="CircleCheck" size="16"></lucide-icon>
-                <span>Marcar como aceptada</span>
-              </button>
-              <button class="sidebar-btn sidebar-btn-secondary" [disabled]="updatingStatus" (click)="markAsRejected()">
-                <lucide-icon [img]="CircleX" size="16"></lucide-icon>
-                <span>Marcar como rechazada</span>
-              </button>
+      @if (isCurrent) {
+        <h3 class="sidebar-section-title">MARCA</h3>
+        <div class="card-andamio preview-toolbar">
+          <div class="color-control">
+            <div class="color-info">
+              <label class="control-title">Color de identidad</label>
+              <span class="control-description">Este color aparecerá en la cotización y en el PDF.</span>
             </div>
-
-            <div class="toolbar-actions" *ngIf="quoteData.status === 'aceptada' || quoteData.status === 'rechazada'">
-              <span class="control-description">
-                Esta cotización ya fue {{ quoteData.status }}. Cualquier edición creará una versión nueva.
-              </span>
+            <div class="color-picker-row">
+              <input type="color" [(ngModel)]="selectedColor" class="color-picker">
+              <span class="color-code">{{ selectedColor }}</span>
             </div>
           </div>
+
+          <div class="logo-shape-control" *ngIf="tenantConfig?.logo">
+            <label class="control-title">Forma del logo</label>
+            <div class="shape-toggle">
+              <button
+                type="button"
+                class="shape-option"
+                [class.active]="logoShape === 'square'"
+                (click)="setLogoShape('square')"
+                title="Cuadrado">
+                <span class="shape-preview shape-square"></span>
+              </button>
+              <button
+                type="button"
+                class="shape-option"
+                [class.active]="logoShape === 'circle'"
+                (click)="setLogoShape('circle')"
+                title="Redondo">
+                <span class="shape-preview shape-circle"></span>
+              </button>
+            </div>
+          </div>
+
+          <button class="btn-andamio btn-brand-save" (click)="saveColorDefault()">Guardar como predeterminado</button>
+        </div>
+
+        <ng-container *ngIf="quoteData">
+          <ng-container *ngIf="quoteData.status === 'enviada' || quoteData.status === 'aceptada' || quoteData.status === 'rechazada'">
+            <h3 class="sidebar-section-title">ESTADO</h3>
+            <div class="card-andamio action-toolbar no-print">
+              <div class="toolbar-actions" *ngIf="quoteData.status === 'enviada' && quoteData.is_current">
+                <button class="sidebar-btn" [disabled]="updatingStatus" (click)="markAsAccepted()">
+                  <lucide-icon [img]="CircleCheck" size="16"></lucide-icon>
+                  <span>Marcar como aceptada</span>
+                </button>
+                <button class="sidebar-btn sidebar-btn-secondary" [disabled]="updatingStatus" (click)="markAsRejected()">
+                  <lucide-icon [img]="CircleX" size="16"></lucide-icon>
+                  <span>Marcar como rechazada</span>
+                </button>
+              </div>
+
+              <div class="toolbar-actions" *ngIf="quoteData.status === 'aceptada' || quoteData.status === 'rechazada'">
+                <span class="control-description">
+                  Esta cotización ya fue {{ quoteData.status }}. Cualquier edición creará una versión nueva.
+                </span>
+              </div>
+            </div>
+          </ng-container>
         </ng-container>
-      </ng-container>
+      }
 
-      <ng-container *ngIf="versionHistory.length > 1">
-        <h3 class="sidebar-section-title">HISTORIAL DE VERSIONES</h3>
-        <div class="card-andamio">
-          <div class="toolbar-actions" *ngFor="let v of versionHistory">
-            <span class="control-description">v{{ v.version_number }}{{ v.is_current ? ' (vigente)' : '' }} · Anticipo {{ v.down_payment_percent }}%</span>
-            <app-status-badge [label]="v.status" [color]="statusBadgeColor(v.status)"></app-status-badge>
-          </div>
-        </div>
-      </ng-container>
+      @if (versionHistory.length > 1) {
+        <h3 class="sidebar-section-title">Historial de versiones</h3>
+        <nav class="version-list" aria-label="Historial de versiones">
+          @for (v of versionHistory; track v.quote_id) {
+            <button type="button" class="version-row" (click)="viewVersion(v)"
+                    [attr.aria-current]="v.quote_id === quoteData?.quote_id ? 'page' : null"
+                    [disabled]="updatingStatus || v.quote_id === quoteData?.quote_id">
+              <span class="version-line">
+                <strong>V{{ v.version_number }}{{ v.is_current ? ' · Vigente' : '' }}</strong>
+                <app-status-badge [label]="v.status" [color]="statusBadgeColor(v.status)"></app-status-badge>
+              </span>
+              <span class="version-line">
+                <strong>{{ v.total_amount | currency }}</strong>
+                <span>Anticipo {{ v.down_payment_percent }}%</span>
+              </span>
+              <span class="version-action">{{ v.quote_id === quoteData?.quote_id ? 'En pantalla' : 'Consultar →' }}</span>
+            </button>
+          }
+        </nav>
+      }
     </div>
 
   </aside>
@@ -355,3 +378,7 @@
     </div>
   </main>
 </div>
+
+@if (result) {
+  <app-project-result [result]="result" (dismissed)="result = undefined"></app-project-result>
+}
