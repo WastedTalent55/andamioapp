@@ -67,6 +67,12 @@ erDiagram
 
 **Límite de instalación.** Tanto el esquema de referencia como [el esquema inicial de Aiven](database/aiven_initial_schema.sql) incluyen las columnas de condiciones particulares y anticipo. Ninguno incluye `users.email_verified`, `users.verification_token` ni `users.verification_expires`, requeridas por el modelo de autenticación. Las migraciones incluidas cubren las cotizaciones. Una instalación desde estos archivos requiere resolver la diferencia para validar el registro de cuentas.
 
+### Fechas de proyectos
+
+La API devuelve `start_date` y `estimated_end_date` como `YYYY-MM-DD` o `null`. El resumen del tablero aplica el mismo contrato a `project_start_date`. Estas fechas representan días de calendario sin hora ni zona horaria.
+
+Las consultas de lectura de proyectos y del resumen del tablero usan `dateStrings: ['DATE']` de mysql2 para evitar la conversión a medianoche local y la posterior serialización en UTC. El pool conserva su configuración y los campos `DATETIME` y `TIMESTAMP`, como `created_at`, mantienen su tratamiento habitual.
+
 ## Cotizaciones y versiones
 
 Una cotización puede partir de un cliente o de una evaluación. [quoteService.js](andamio-server/src/services/quoteService.js) guarda cabecera y partidas en una conexión transaccional. Para asignar un folio bloquea la fila del tenant antes de consultar el máximo del negocio.

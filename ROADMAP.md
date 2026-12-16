@@ -175,7 +175,8 @@ Fortalecer la estabilidad, seguridad, rendimiento y mantenibilidad de Andamio.
 
 ### Experiencia de usuario
 
-- [ ] Revisar el tratamiento de fechas de proyectos y horarios de evaluaciones.
+- [x] Conservar las fechas de calendario de proyectos entre zonas horarias.
+- [ ] Revisar los horarios de evaluaciones.
 - [ ] Consolidar la consistencia visual.
 - [ ] Revisar accesibilidad.
 - [ ] Optimizar flujos de navegación.
