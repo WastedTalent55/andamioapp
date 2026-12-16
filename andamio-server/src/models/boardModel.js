@@ -4,8 +4,10 @@ const Board = {
 
     getSummary: async (tenantId) => {
 
-        const [rows] = await db.query(
-            `
+        const [rows] = await db.query({
+            // Only project_start_date is a DATE. Evaluation times keep their normal parsing.
+            dateStrings: ['DATE'],
+            sql: `
             SELECT * FROM (
 
                 SELECT
@@ -96,9 +98,8 @@ const Board = {
 
             ) board_rows
             ORDER BY eval_date ASC, created_at ASC
-            `,
-            [tenantId, tenantId]
-        );
+            `
+        }, [tenantId, tenantId]);
 
         return rows;
 
