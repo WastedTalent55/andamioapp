@@ -5,6 +5,12 @@ import { Quote, QuoteItem, QuoteVersionHistoryEntry } from '../models/quote.mode
 import { ApiResponse } from '../models/api-response.model';
 import { environment } from '../../../environments/environment';
 
+export interface QuoteUpdateResponse {
+  success: boolean;
+  quoteId: number;
+  versioned: boolean;
+}
+
 export interface QuoteStats {
   total: number;
   borrador: number;
@@ -36,8 +42,8 @@ export class QuoteService {
     return this.http.get<ApiResponse<Quote & { items: QuoteItem[] }>>(`${this.apiUrl}/${id}`);
   }
 
-  updateQuote(id: number, data: Partial<Quote>): Observable<ApiResponse<{ quoteId: number; versioned: boolean }>> {
-    return this.http.put<ApiResponse<{ quoteId: number; versioned: boolean }>>(`${this.apiUrl}/${id}`, data);
+  updateQuote(id: number, data: Partial<Quote>): Observable<QuoteUpdateResponse> {
+    return this.http.put<QuoteUpdateResponse>(`${this.apiUrl}/${id}`, data);
   }
 
   updateQuoteStatus(id: number, status: string): Observable<ApiResponse<unknown>> {

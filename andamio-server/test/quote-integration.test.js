@@ -34,7 +34,11 @@ test('MySQL isolated quote contracts', {skip: !process.env.ANDAMIO_TEST_CONFIG},
     await t.test('every sent/accepted/rejected source retains its conditions independently', async () => {
       for (const status of ['enviada', 'aceptada', 'rechazada']) {
         const source = await service.createQuote(101, {...data, special_conditions: 'Original'});
-        await service.updateQuoteStatus(source, 101, status);
+        if (status === 'aceptada') {
+          await require('../src/services/projectService').createProjectFromQuote(101, source, {project_name: 'Historial'});
+        } else {
+          await service.updateQuoteStatus(source, 101, status);
+        }
         const next = await service.updateQuote(source, 101, data);
         assert.equal(next.versioned, true);
         assert.equal((await service.getQuoteById(next.quoteId, 101)).special_conditions, 'Original');

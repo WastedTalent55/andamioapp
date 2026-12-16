@@ -1,3 +1,9 @@
+import { QuoteAcceptanceService } from '../../../core/services/quote-acceptance.service';
+import { EMPTY, Subject, catchError, distinctUntilChanged, finalize, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
+import { ProjectResultComponent } from '../../../shared/ui/project-result.component';
+import { CreateProjectResponse } from '../../../core/services/project.service';
 import { Component, OnInit, inject} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms'; 
@@ -16,7 +22,7 @@ import { calculateQuotePaymentSplit } from '../quote-payment';
 @Component({
   selector: 'app-quote-preview',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, LucideAngularModule], 
+  imports: [ProjectResultComponent, CommonModule, FormsModule, RouterModule, StatusBadgeComponent, LucideAngularModule],
   templateUrl: './quote-preview.component.html',
   styleUrls: ['./quote-preview.component.css']
 })
@@ -54,7 +60,8 @@ export class QuotePreviewComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private tenantService: TenantService,
-    private quoteService: QuoteService
+    private quoteService: QuoteService,
+    private acceptance: QuoteAcceptanceService
   ) {}
   
     private location = inject(Location);
@@ -69,8 +76,21 @@ export class QuotePreviewComponent implements OnInit {
     }
   }
 
+  get isCurrent(): boolean {
+    return Number(this.quoteData?.is_current) === 1;
+  }
+
+  get currentVersion() {
+    return this.versionHistory.find(version => Number(version.is_current) === 1);
+  }
+
+  viewVersion(version: QuoteVersionHistoryEntry) {
+    if (this.updatingStatus || version.quote_id === this.quoteData?.quote_id) return;
+    void this.router.navigate(['/quotes/preview', version.quote_id], { replaceUrl: true });
+  }
+
   editQuote() {
-    if (!this.quoteData) return;
+    if (!this.isCurrent || !this.quoteData) return;
 
     if (this.quoteData.evaluation_id) {
       this.router.navigate(['/quotes/edit', this.quoteData.evaluation_id]);
@@ -81,13 +101,10 @@ export class QuotePreviewComponent implements OnInit {
   }
   
 
-  ngOnInit() {
-    this.quoteId = this.route.snapshot.paramMap.get('id');
-    this.loadInitialData();
-  }
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly refresh = new Subject<void>();
 
-  loadInitialData() {
-    // CARGAR INFO DEL TENANT
+  ngOnInit() {
     this.tenantService.getMyTenantConfig().subscribe({
       next: (res: any) => {
         if (res.success && res.data && res.data.length > 0) {
@@ -98,49 +115,51 @@ export class QuotePreviewComponent implements OnInit {
       }
     });
 
-    // CARGAR INFO DE LA COTIZACIÓN
-    if (this.quoteId) {
-      this.quoteService.getQuoteById(Number(this.quoteId)).subscribe({
-        next: (res) => {
-          if (res.success && res.data) {
-            this.quoteData = res.data;
-
-            if (this.quoteData.items) {
-              // 🛠️ 2. SEPARACIÓN Y CÁLCULO POR LÍNEA (Igual al PDF de Charly) [1, 3]
-              this.laborItems = this.quoteData.items.filter((i) => i.type === 'mano_de_obra');
-              this.materialItems = this.quoteData.items.filter((i) => i.type === 'material');
-
-              // 🛠️ 3. CÁLCULO DE SUBTOTALES (Trazabilidad Financiera) [7]
-              this.laborSubtotal = this.laborItems.reduce((acc, curr) => acc + (curr.unit_price * curr.quantity), 0);
-              this.materialsSubtotal = this.materialItems.reduce((acc, curr) => acc + (curr.unit_price * curr.quantity), 0);
-              
-              // 🛠️ 4. LÓGICA DE CIERRE (Total final, anticipo configurable y saldo)
-              this.evaluationDiscount = Number(this.quoteData.evaluation_discount) || 0;
-              this.netTotal = Number(this.quoteData.total_amount) || 0;
-              this.quoteData.down_payment_percent = Number(this.quoteData.down_payment_percent ?? 50);
-              const paymentSplit = calculateQuotePaymentSplit(this.netTotal, this.quoteData.down_payment_percent);
-              this.downPayment = paymentSplit.deposit;
-              this.balanceDue = paymentSplit.balance;
-            }
-
-            this.loadVersionHistory();
-          }
-        }
-      });
-    }
+    // A navigation between previews can reuse this component. Cancel obsolete reads.
+    this.route.paramMap.pipe(
+      map(params => params.get('id')),
+      distinctUntilChanged(),
+      switchMap(id => {
+        this.quoteId = id;
+        this.result = undefined;
+        this.applyQuote(null);
+        this.versionHistory = [];
+        if (!id) return EMPTY;
+        return this.refresh.pipe(
+          startWith(undefined),
+          switchMap(() => forkJoin({
+            quote: this.quoteService.getQuoteById(Number(id)),
+            history: this.quoteService.getQuoteHistory(Number(id)).pipe(
+              map(res => res.success && res.data ? res.data : []),
+              catchError(() => of([]))
+            )
+          }).pipe(catchError(() => {
+            alert('No se pudo actualizar la vista previa de la cotización.');
+            return EMPTY;
+          })))
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(({ quote, history }) => {
+      this.applyQuote(quote.success && quote.data ? quote.data : null);
+      this.versionHistory = history;
+    });
   }
 
-  loadVersionHistory() {
-    if (!this.quoteId) return;
-
-    this.quoteService.getQuoteHistory(Number(this.quoteId)).subscribe({
-      next: (res) => {
-        this.versionHistory = res.success && res.data ? res.data : [];
-      },
-      error: () => {
-        this.versionHistory = [];
-      }
-    });
+  private applyQuote(quote: QuotePreviewComponent['quoteData']) {
+    this.quoteData = quote;
+    const items = quote?.items ?? [];
+    this.laborItems = items.filter(item => item.type === 'mano_de_obra');
+    this.materialItems = items.filter(item => item.type === 'material');
+    this.laborSubtotal = this.laborItems.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
+    this.materialsSubtotal = this.materialItems.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
+    this.evaluationDiscount = Number(quote?.evaluation_discount ?? 0);
+    this.netTotal = Number(quote?.total_amount ?? 0);
+    const percent = Number(quote?.down_payment_percent ?? 50);
+    if (quote) quote.down_payment_percent = percent;
+    const split = calculateQuotePaymentSplit(this.netTotal, percent);
+    this.downPayment = split.deposit;
+    this.balanceDue = split.balance;
   }
 
   // 🆕 Enviar al cliente: borrador -> enviada
@@ -148,13 +167,24 @@ export class QuotePreviewComponent implements OnInit {
     this.changeStatus('enviada', '¿Marcar esta cotización como enviada al cliente?');
   }
 
-  // 🆕 El cliente aceptó: en vez de solo cambiar el status, abrimos el formulario
-  // para capturar los datos del proyecto. El status pasa a 'aceptada' recién cuando
-  // el proyecto se crea de verdad (ver ProjectService.createProjectFromQuote en backend) —
-  // así no queda una cotización "aceptada" sin proyecto si el usuario cierra el formulario.
+  result?: CreateProjectResponse;
+
   markAsAccepted() {
-    if (!this.quoteId) return;
-    this.router.navigate(['/projects/new', this.quoteId]);
+    if (!this.isCurrent || !this.quoteId || this.updatingStatus) return;
+    this.updatingStatus = true;
+    const id = this.quoteId;
+    this.acceptance.accept(Number(id)).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.updatingStatus = false)
+    ).subscribe({
+      next: result => {
+        if (!result || id !== this.quoteId) return;
+        this.result = result;
+        if (this.quoteData) this.quoteData.status = 'aceptada';
+        this.refresh.next();
+      },
+      error: err => alert(err.error?.message || 'No se pudo aceptar la cotización.')
+    });
   }
 
   markAsRejected() {
@@ -162,15 +192,17 @@ export class QuotePreviewComponent implements OnInit {
   }
 
   private changeStatus(status: Quote['status'], confirmMessage: string) {
-    if (!this.quoteId || !confirm(confirmMessage)) return;
+    if (!this.isCurrent || !this.quoteId || !confirm(confirmMessage)) return;
 
     this.updatingStatus = true;
 
-    this.quoteService.updateQuoteStatus(Number(this.quoteId), status).subscribe({
+    const id = this.quoteId;
+    this.quoteService.updateQuoteStatus(Number(id), status).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.updatingStatus = false;
-        if (this.quoteData) {
+        if (id === this.quoteId && this.quoteData) {
           this.quoteData.status = status;
+          this.refresh.next();
         }
       },
       error: () => {
@@ -190,7 +222,9 @@ export class QuotePreviewComponent implements OnInit {
 
   downloadPDF() {
     if (!this.quoteData) return;
-    this.generatePDF()?.save(`Cotizacion_${this.quoteData.quote_folio || this.quoteData.quote_id}.pdf`);
+    const folio = this.quoteData.quote_folio || this.quoteData.quote_id;
+    const suffix = this.isCurrent ? '' : '_v' + this.quoteData.version_number;
+    this.generatePDF()?.save(`Cotizacion_${folio}${suffix}.pdf`);
   }
 
   // Convierte un color hex (#RRGGBB) a [r,g,b], formato que pide jsPDF/autoTable
@@ -211,7 +245,7 @@ export class QuotePreviewComponent implements OnInit {
 
   // 🆕 Movido y adaptado desde quote-form.component.ts: ahí no estaba conectado a
   // ningún botón y usaba datos de ejemplo (texto fijo, sin logo/color del tenant).
-  // Aquí sí tenemos tenantConfig y los items ya cargados por loadInitialData().
+  // Aquí sí tenemos tenantConfig y los items ya cargados por la vista previa.
   private generatePDF() {
     if (!this.quoteData) return;
 
@@ -464,7 +498,7 @@ export class QuotePreviewComponent implements OnInit {
   // estos dos campos cambiados — mandar únicamente {brand_color} borraría el resto
   // (nombre, banco, términos, etc.) porque llegarían como undefined.
   saveColorDefault() {
-    if (!this.tenantConfig) return;
+    if (!this.isCurrent || !this.tenantConfig) return;
 
     const payload = {
       ...this.tenantConfig,
@@ -489,7 +523,7 @@ export class QuotePreviewComponent implements OnInit {
   // que hostee el archivo) — eso queda para una fase posterior. Por ahora, descargamos
   // el PDF primero para que solo lo tengan que arrastrar al chat que se abre.
   sendWhatsApp() {
-    if (!this.quoteData) return;
+    if (!this.isCurrent || !this.quoteData) return;
 
     this.downloadPDF();
 

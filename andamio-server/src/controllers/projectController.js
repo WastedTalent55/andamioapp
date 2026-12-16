@@ -1,45 +1,37 @@
+
 const ProjectService = require('../services/projectService');
 
-
-const createProjectFromQuote = async (req, res) => {
-
-    try {
-
-        const tenantId = req.user.tenantId;
-        const { quoteId } = req.params;
-
-        const projectId = await ProjectService.createProjectFromQuote(tenantId, quoteId, req.body);
-
-        res.json({
-            success: true,
-            message: 'Proyecto creado correctamente',
-            data: { projectId }
-        });
-
-    } catch (error) {
-
-        if (error.code === 'QUOTE_NOT_FOUND') {
-            return res.status(404).json({ success: false, message: error.message });
-        }
-
-        if (error.code === 'PROJECT_ALREADY_EXISTS') {
-            return res.status(409).json({ success: false, message: error.message });
-        }
-
-        console.error('Error creando proyecto:', error);
-
-        res.status(500).json({
-            success: false,
-            error: error.message
-        });
-    }
-
+const messages = {
+    created: 'Proyecto creado correctamente',
+    updated: 'Cotización aceptada y proyecto actualizado',
+    unchanged: 'La cotización ya estaba aceptada y vinculada al proyecto'
 };
 
-const getProjects = async (req, res) => {
-
+const handleAcceptance = (withForm) => async (req, res) => {
     try {
+        const { tenantId } = req.user;
+        const { quoteId } = req.params;
+        const result = withForm
+            ? await ProjectService.createProjectFromQuote(tenantId, quoteId, req.body)
+            : await ProjectService.acceptQuote(tenantId, quoteId);
+        const { requiresProjectData, ...data } = result;
+        if (requiresProjectData) return res.json({ success: true, requiresProjectData });
+        return res.json({ success: true, requiresProjectData, message: messages[data.outcome], data });
+    } catch (error) {
+        const status = {
+            QUOTE_NOT_FOUND: 404, INVALID_PROJECT: 400, QUOTE_NOT_CURRENT: 409,
+            QUOTE_INVALID_STATUS: 409, DUPLICATE_PROJECTS: 409
+        }[error.code];
+        if (status) return res.status(status).json({ success: false, code: error.code, message: error.message });
+        return res.status(500).json({ success: false, message: 'No se pudo vincular la cotización al proyecto.' });
+    }
+};
 
+const createProjectFromQuote = handleAcceptance(true);
+const acceptQuote = handleAcceptance(false);
+
+const getProjects = async (req, res) => {
+    try {
         const tenantId = req.user.tenantId;
         const projects = await ProjectService.getProjects(tenantId);
 
@@ -54,13 +46,10 @@ const getProjects = async (req, res) => {
             error: error.message
         });
     }
-
 };
 
 const getProjectById = async (req, res) => {
-
     try {
-
         const { id } = req.params;
         const tenantId = req.user.tenantId;
 
@@ -84,13 +73,10 @@ const getProjectById = async (req, res) => {
             error: error.message
         });
     }
-
 };
 
 const updateProject = async (req, res) => {
-
     try {
-
         const { id } = req.params;
         const tenantId = req.user.tenantId;
 
@@ -114,13 +100,10 @@ const updateProject = async (req, res) => {
             error: error.message
         });
     }
-
 };
 
 const getProjectStats = async (req, res) => {
-
     try {
-
         const tenantId = req.user.tenantId;
         const stats = await ProjectService.getStats(tenantId);
 
@@ -135,11 +118,11 @@ const getProjectStats = async (req, res) => {
             error: error.message
         });
     }
-
 };
 
 module.exports = {
     createProjectFromQuote,
+    acceptQuote,
     getProjects,
     getProjectById,
     getProjectStats,

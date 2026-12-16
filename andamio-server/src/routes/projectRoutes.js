@@ -12,6 +12,13 @@ router.post(
     projectController.createProjectFromQuote
 );
 
+
+router.post(
+    '/accept-quote/:quoteId',
+    verifyToken,
+    projectController.acceptQuote
+);
+
 router.get(
     '/',
     verifyToken,

@@ -1,3 +1,7 @@
+import { QuoteAcceptanceService } from '../../../core/services/quote-acceptance.service';
+import { finalize } from 'rxjs';
+import { ProjectResultComponent } from '../../../shared/ui/project-result.component';
+import { CreateProjectResponse } from '../../../core/services/project.service';
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -9,7 +13,7 @@ import { LucideAngularModule, MapPin, Phone, Wallet, Calendar, FileText, CircleC
 @Component({
   selector: 'app-board-card',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [ProjectResultComponent, CommonModule, LucideAngularModule],
   templateUrl: './board-card.component.html',
   styleUrl: './board-card.component.css'
 })
@@ -42,7 +46,15 @@ export class BoardCardComponent {
   private evaluationService = inject(EvaluationService);
   private quoteService = inject(QuoteService);
 
+  private acceptance = inject(QuoteAcceptanceService);
   deleting = false;
+  accepting = false;
+  result?: CreateProjectResponse;
+
+  refreshAfterAcceptance() {
+    this.result = undefined;
+    this.cardDeleted.emit();
+  }
 
   openNotes() {
     const evalId = this.data.eval_id;
@@ -107,11 +119,16 @@ export class BoardCardComponent {
     }
 }
 
-acceptQuote() {
-    const confirmAction = confirm(`¿Confirmas que la cotización de ${this.data.customer_name} ha sido aceptada?`);
-    if (confirmAction) {
-      this.router.navigate(['/projects/new', this.data.quote_id]);
-    }
+  acceptQuote() {
+    if (!this.data.quote_id || this.deleting || this.accepting) return;
+    if (!confirm(`¿Confirmas que la cotización de ${this.data.customer_name} ha sido aceptada?`)) return;
+    this.accepting = true;
+    this.acceptance.accept(Number(this.data.quote_id)).pipe(
+      finalize(() => this.accepting = false)
+    ).subscribe({
+      next: result => this.result = result ?? undefined,
+      error: err => alert(err.error?.message || 'No se pudo aceptar la cotización.')
+    });
   }
 
   // 🆕 Marca la cotización como rechazada — el board ya la excluye de todas
@@ -119,7 +136,7 @@ acceptQuote() {
   rejectQuote(event: Event) {
     event.stopPropagation();
 
-    if (!this.data.quote_id || this.deleting) return;
+    if (!this.data.quote_id || this.deleting || this.accepting) return;
 
     const confirmReject = confirm(
       `¿Marcar como rechazada la cotización de ${this.data.customer_name}? Dejará de aparecer en el tablero.`
