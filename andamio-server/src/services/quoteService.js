@@ -167,9 +167,20 @@ const QuoteService = {
             throw error;
         }
 
-        const result = await Quote.updateStatus(id, tenantId, status);
-
-        return result.affectedRows > 0;
+        return inTransaction(async connection => {
+            // Read the latest committed state after any competing acceptance or edit.
+            const quote = await Quote.getForUpdate(id, tenantId, connection);
+            if (!quote) return false;
+            if (Number(quote.is_current) !== 1 || quote.status === 'aceptada' || status === 'aceptada') {
+                const error = new Error(Number(quote.is_current) !== 1
+                    ? 'No se puede modificar una versión histórica.'
+                    : 'La aceptación se gestiona mediante el proyecto. Para modificar una cotización aceptada, crea una revisión.');
+                error.code = 'QUOTE_STATUS_CONFLICT';
+                throw error;
+            }
+            if (quote.status !== status) await Quote.updateStatus(quote.id, tenantId, status, connection);
+            return true;
+        });
     },
 
 

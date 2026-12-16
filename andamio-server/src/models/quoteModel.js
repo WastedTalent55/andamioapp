@@ -5,7 +5,8 @@ const Quote = {
 
     // Serialize folio allocation for one existing tenant, inside the same transaction.
     lockTenant: async (tenantId, connection) => {
-        await connection.query('SELECT id FROM tenants WHERE id = ? FOR UPDATE', [tenantId]);
+        const [rows] = await connection.query('SELECT id FROM tenants WHERE id = ? FOR UPDATE', [tenantId]);
+        return rows[0];
     },
 
     // Lock only the source quote; customer/address joins are unnecessary for saving.
@@ -15,6 +16,20 @@ const Quote = {
             [id, tenantId]
         );
         return rows[0];
+    },
+
+    // Bloquea la cotización raíz para serializar operaciones
+    // que afecten a distintas versiones de una misma familia.
+    lockRootQuote: async (rootQuoteId, tenantId, connection) => {
+        const [rows] = await connection.query(
+            `SELECT id
+            FROM quotes
+            WHERE id = ? AND tenant_id = ?
+            FOR UPDATE`,
+            [rootQuoteId, tenantId]
+        );
+
+        return rows[0] || null;
     },
 
     create: async (data, connection = db) => {
@@ -125,6 +140,7 @@ const Quote = {
     const [rows] = await db.query(
         `
         SELECT
+            q.id,
             q.id AS quote_id,  
             q.evaluation_id,    
             q.quote_folio,          
@@ -333,21 +349,15 @@ const Quote = {
 
     },
 
-    // 🆕 Cambia el status de una cotización (borrador -> enviada -> aceptada/rechazada).
-    // Es lo que dispara, en el controller, la decisión de crear una versión nueva en la próxima edición.
-    updateStatus: async (id, tenantId, status) => {
-
-        const [result] = await db.query(
-            `
-            UPDATE quotes
-            SET status = ?
-            WHERE id = ?
-            AND tenant_id = ?
-            `,
+    // The caller holds the quote row lock and skips unchanged values.
+    updateStatus: async (id, tenantId, status, connection) => {
+        const [result] = await connection.query(
+            `UPDATE quotes SET status = ?
+             WHERE id = ? AND tenant_id = ? AND is_current = 1
+               AND status <> 'aceptada'`,
             [status, id, tenantId]
         );
-
-        return result;
+        if (result.affectedRows !== 1) throw new Error('Quote status write failed');
     },
 
     getByEvaluationId: async (evaluationId, tenantId) => {

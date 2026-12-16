@@ -1,37 +1,88 @@
+
 const Project = require('../models/projectModel');
-const QuoteService = require('./quoteService');
+const Quote = require('../models/quoteModel');
+const db = require('../config/db');
+
+const inTransaction = async (callback) => {
+    const connection = await db.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        const result = await callback(connection);
+
+        await connection.commit();
+
+        return result;
+    } catch (error) {
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            connection.destroy();
+        }
+
+        throw error;
+    } finally {
+        connection.release();
+    }
+};
+
+const createError = (message, code) => {
+    const error = new Error(message);
+    error.code = code;
+    return error;
+};
+
+// Both entry points lock the same rows, including when a form was left open.
+async function accept(tenantId, quoteId, projectData) {
+    return inTransaction(async connection => {
+        const tenant = await Quote.lockTenant(tenantId, connection);
+        const quote = tenant && await Quote.getForUpdate(quoteId, tenantId, connection);
+        if (!quote) throw createError('La cotización no existe', 'QUOTE_NOT_FOUND');
+        if (Number(quote.is_current) !== 1) {
+            throw createError('Solo se puede aceptar la versión actual', 'QUOTE_NOT_CURRENT');
+        }
+        if (quote.status === 'rechazada') {
+            throw createError('No se puede aceptar una cotización rechazada', 'QUOTE_INVALID_STATUS');
+        }
+
+        const root = quote.root_quote_id || quote.id;
+        if (quote.root_quote_id && !await Quote.lockRootQuote(root, tenantId, connection)) {
+            throw createError('La cotización raíz no existe', 'QUOTE_NOT_FOUND');
+        }
+        const projects = await Project.getByQuoteFamilyForUpdate(root, tenantId, connection);
+        if (projects.length > 1) {
+            throw createError('Hay varios proyectos para esta familia de cotizaciones. Revisa los vínculos antes de continuar.', 'DUPLICATE_PROJECTS');
+        }
+
+        const existing = projects[0];
+        let projectId = existing?.id;
+        let outcome = 'unchanged';
+        if (!existing) {
+            if (projectData === undefined) return { requiresProjectData: true };
+            if (typeof projectData?.project_name !== 'string' || !projectData.project_name.trim()) {
+                throw createError('El nombre del proyecto es obligatorio', 'INVALID_PROJECT');
+            }
+            projectId = await Project.create(tenantId, quote.id, quote.customer_id, projectData, connection);
+            if (!projectId) throw new Error('Project insert failed');
+            outcome = 'created';
+        } else if (existing.quote_id !== quote.id) {
+            if (!await Project.updateQuoteId(projectId, tenantId, quote.id, connection)) {
+                throw new Error('Project link write failed');
+            }
+            outcome = 'updated';
+        }
+        if (quote.status !== 'aceptada') {
+            await Quote.updateStatus(quote.id, tenantId, 'aceptada', connection);
+            if (existing) outcome = 'updated';
+        }
+        return { requiresProjectData: false, projectId, created: !existing, outcome };
+    });
+}
 
 const ProjectService = {
-
-    // El botón "Cotización aceptada" hace las dos cosas en un solo paso:
-    // 1) crea el proyecto con la info que llenó el usuario en el formulario
-    // 2) marca la cotización como 'aceptada' (reusa la validación de QuoteService)
-    createProjectFromQuote: async (tenantId, quoteId, projectData) => {
-
-        const quote = await QuoteService.getQuoteById(quoteId, tenantId);
-
-        if (!quote) {
-            const error = new Error('La cotización no existe');
-            error.code = 'QUOTE_NOT_FOUND';
-            throw error;
-        }
-
-        const existingProject = await Project.getByQuoteId(quoteId, tenantId);
-
-        if (existingProject) {
-            const error = new Error('Esta cotización ya tiene un proyecto asociado');
-            error.code = 'PROJECT_ALREADY_EXISTS';
-            throw error;
-        }
-
-        const projectId = await Project.create(tenantId, quoteId, quote.customer_id, projectData);
-
-        // Si ya estaba en 'aceptada' (ej. se reintentó tras un error) no truena,
-        // updateQuoteStatus solo valida que el status sea válido, no que cambie de valor
-        await QuoteService.updateQuoteStatus(quoteId, tenantId, 'aceptada');
-
-        return projectId;
-    },
+    acceptQuote: (tenantId, quoteId) => accept(tenantId, quoteId),
+    createProjectFromQuote: (tenantId, quoteId, data) => accept(tenantId, quoteId, data ?? {}),
 
     getProjects: async (tenantId) => {
         return Project.getAllByTenant(tenantId);

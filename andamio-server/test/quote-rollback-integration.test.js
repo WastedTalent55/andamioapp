@@ -42,7 +42,9 @@ test('MySQL isolated transaction/rollback checks', {skip: !process.env.ANDAMIO_T
       assert.deepEqual(await snapshot(), before);
     });
     await t.test('item failure after new-version INSERT and vigency change rolls back everything', async () => {
-      const id = await service.createQuote(202, data); await service.updateQuoteStatus(id, 202, 'aceptada'); const before = await snapshot();
+      const id = await service.createQuote(202, data);
+      await require('../src/services/projectService').createProjectFromQuote(202, id, {project_name: 'Rollback'});
+      const before = await snapshot();
       await assert.rejects(service.updateQuote(id, 202, {...data, items: [{...data.items[0], description: null}]}), {code: 'ER_BAD_NULL_ERROR'});
       assert.deepEqual(await snapshot(), before);
     });

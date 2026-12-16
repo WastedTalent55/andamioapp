@@ -1,11 +1,9 @@
+
 const db = require('../config/db');
 
 const Project = {
 
-    // Regla de negocio (UNIQUE KEY en la tabla) impide duplicados; esto es solo
-    // para poder darle al usuario un mensaje claro antes de que la BD truene
     getByQuoteId: async (quoteId, tenantId) => {
-
         const [rows] = await db.query(
             'SELECT * FROM projects WHERE quote_id = ? AND tenant_id = ?',
             [quoteId, tenantId]
@@ -14,9 +12,38 @@ const Project = {
         return rows[0] || null;
     },
 
-    create: async (tenantId, quoteId, customerId, data) => {
+    // Busca un proyecto asociado a cualquier versión de la misma cotización.
+    // Debe ejecutarse dentro de una transacción.
+    getByQuoteFamilyForUpdate: async (rootQuoteId, tenantId, connection) => {
+        const [rows] = await connection.query(
+            `SELECT p.id, p.quote_id
+             FROM projects p
+             INNER JOIN quotes q ON q.id = p.quote_id
+             WHERE p.tenant_id = ?
+               AND q.tenant_id = ?
+               AND (q.id = ? OR q.root_quote_id = ?)
+             LIMIT 2
+             FOR UPDATE`,
+            [tenantId, tenantId, rootQuoteId, rootQuoteId]
+        );
 
-        const [result] = await db.query(
+        return rows;
+    },
+
+    // Actualiza únicamente la versión de cotización vinculada al proyecto.
+    updateQuoteId: async (projectId, tenantId, quoteId, connection) => {
+        const [result] = await connection.query(
+            `UPDATE projects
+             SET quote_id = ?
+             WHERE id = ? AND tenant_id = ?`,
+            [quoteId, projectId, tenantId]
+        );
+
+        return result.affectedRows === 1;
+    },
+
+    create: async (tenantId, quoteId, customerId, data, connection = db) => {
+        const [result] = await connection.query(
             `INSERT INTO projects
                 (tenant_id, quote_id, customer_id, project_name, start_date, estimated_end_date, notes, status)
              VALUES (?, ?, ?, ?, ?, ?, ?, 'activo')`,
@@ -35,7 +62,6 @@ const Project = {
     },
 
     getAllByTenant: async (tenantId) => {
-
         const [rows] = await db.query(
             `
             SELECT
@@ -45,12 +71,10 @@ const Project = {
                 ca.full_address,
                 q.quote_folio,
                 q.total_amount
-
             FROM projects p
             INNER JOIN customers c ON p.customer_id = c.id
             LEFT JOIN customer_addresses ca ON c.id = ca.customer_id
             INNER JOIN quotes q ON p.quote_id = q.id
-
             WHERE p.tenant_id = ?
             ORDER BY p.created_at DESC
             `,
@@ -61,7 +85,6 @@ const Project = {
     },
 
     getById: async (id, tenantId) => {
-
         const [rows] = await db.query(
             `
             SELECT
@@ -71,12 +94,10 @@ const Project = {
                 ca.full_address,
                 q.quote_folio,
                 q.total_amount
-
             FROM projects p
             INNER JOIN customers c ON p.customer_id = c.id
             LEFT JOIN customer_addresses ca ON c.id = ca.customer_id
             INNER JOIN quotes q ON p.quote_id = q.id
-
             WHERE p.id = ? AND p.tenant_id = ?
             `,
             [id, tenantId]
@@ -86,7 +107,6 @@ const Project = {
     },
 
     update: async (id, tenantId, data) => {
-
         const [result] = await db.query(
             `UPDATE projects
              SET project_name = ?,
@@ -109,9 +129,7 @@ const Project = {
         return result.affectedRows > 0;
     },
 
-    // 🆕 Conteo agregado en SQL para el dashboard
     getStats: async (tenantId) => {
-
         const [rows] = await db.query(
             `
             SELECT

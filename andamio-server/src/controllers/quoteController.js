@@ -186,6 +186,9 @@ const updateQuoteStatus = async (req, res) => {
 
     } catch (error) {
 
+        if (error.code === 'QUOTE_STATUS_CONFLICT') {
+            return res.status(409).json({ success: false, code: error.code, message: error.message });
+        }
         if (error.code === 'INVALID_STATUS') {
             return res.status(400).json({
                 success: false,
