@@ -14,6 +14,7 @@ export interface Quote {
   root_quote_id?: number | null;
   is_current?: boolean | number;
   created_at?: string;
+  sent_at?: string | null;
   customer_name?: string; 
   phone?: string;
   full_address?: string;
@@ -27,6 +28,7 @@ export interface QuoteVersionHistoryEntry {
   down_payment_percent: number;
   is_current: boolean | number;
   created_at: string;
+  sent_at?: string | null;
 }
 
 export interface QuoteItem {

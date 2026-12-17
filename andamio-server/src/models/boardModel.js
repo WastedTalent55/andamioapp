@@ -1,3 +1,4 @@
+const quoteTimestamps = require('./quoteTimestamps');
 const db = require('../config/db');
 
 const Board = {
@@ -13,6 +14,9 @@ const Board = {
                 SELECT
                     e.requested_work,
                     q.created_at,
+                    q.quote_folio,
+                    q.is_current,
+                    UNIX_TIMESTAMP(q.sent_at) AS sent_epoch,
                     e.id as eval_id,
                     DATE_FORMAT(e.scheduled_date, '%Y-%m-%dT%H:%i:%s') AS eval_date,
                     c.phone,
@@ -52,11 +56,12 @@ const Board = {
 
                 FROM evaluations e
                 JOIN customers c
-                    ON e.customer_id = c.id
+                    ON e.customer_id = c.id AND c.tenant_id = e.tenant_id
                 LEFT JOIN customer_addresses ca
                     ON e.address_id = ca.id
                 LEFT JOIN quotes q
                     ON e.id = q.evaluation_id
+                    AND q.tenant_id = e.tenant_id
                     AND q.is_current = 1
                 LEFT JOIN projects p
                     ON p.quote_id = q.id
@@ -68,6 +73,9 @@ const Board = {
                 SELECT
                     NULL as requested_work,
                     q.created_at,
+                    q.quote_folio,
+                    q.is_current,
+                    UNIX_TIMESTAMP(q.sent_at) AS sent_epoch,
                     NULL as eval_id,
                     NULL as eval_date,
                     c.phone,
@@ -87,7 +95,7 @@ const Board = {
 
                 FROM quotes q
                 JOIN customers c
-                    ON q.customer_id = c.id
+                    ON q.customer_id = c.id AND c.tenant_id = q.tenant_id
                 LEFT JOIN customer_addresses ca
                     ON c.id = ca.customer_id
                 LEFT JOIN projects p
@@ -101,7 +109,7 @@ const Board = {
             `
         }, [tenantId, tenantId]);
 
-        return rows;
+        return quoteTimestamps(rows);
 
     }
 

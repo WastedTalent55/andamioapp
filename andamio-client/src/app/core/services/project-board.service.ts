@@ -16,6 +16,9 @@ export interface BoardRow {
   evaluation_status?: 'pendiente' | 'realizada' | 'cancelada' | null;
 
   quote_id?: number | null;
+  quote_folio?: number | null;
+  is_current?: number | boolean | null;
+  sent_at?: string | null;
   quote_status?: 'borrador' | 'enviada' | 'aceptada' | 'rechazada' | null;
   total_amount?: number;
   version_number?: number;

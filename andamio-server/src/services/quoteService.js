@@ -157,7 +157,7 @@ const QuoteService = {
 
     // Lanza un error con code 'INVALID_STATUS' si el status no es válido;
     // el controller lo traduce a 400. Devuelve false si la cotización no existía (404).
-    updateQuoteStatus: async (id, tenantId, status) => {
+    updateQuoteStatus: async (id, tenantId, status, version) => {
 
         if (!VALID_STATUSES.includes(status)) {
             const error = new Error(
@@ -175,6 +175,14 @@ const QuoteService = {
                 const error = new Error(Number(quote.is_current) !== 1
                     ? 'No se puede modificar una versión histórica.'
                     : 'La aceptación se gestiona mediante el proyecto. Para modificar una cotización aceptada, crea una revisión.');
+                error.code = 'QUOTE_STATUS_CONFLICT';
+                throw error;
+            }
+            if (status === 'enviada' && (
+                !['borrador', 'enviada'].includes(quote.status) ||
+                (version !== undefined && version !== Number(quote.version_number))
+            )) {
+                const error = new Error('La cotización cambió. Revisa la versión vigente antes de confirmar.');
                 error.code = 'QUOTE_STATUS_CONFLICT';
                 throw error;
             }

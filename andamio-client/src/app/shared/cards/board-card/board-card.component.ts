@@ -1,3 +1,4 @@
+import { QuoteSendComponent } from '../../../features/quotes/quote-send.component';
 import { QuoteAcceptanceService } from '../../../core/services/quote-acceptance.service';
 import { finalize } from 'rxjs';
 import { ProjectResultComponent } from '../../../shared/ui/project-result.component';
@@ -8,16 +9,32 @@ import { Router } from '@angular/router';
 import { Customer } from '../../../core/models/customer.model';
 import { EvaluationService } from '../../../core/services/evaluation.service';
 import { QuoteService } from '../../../core/services/quote.service';
-import { LucideAngularModule, MapPin, Phone, Wallet, Calendar, FileText, CircleCheck, CircleX, Clock, Eye, Pencil, Trash2 } from 'lucide-angular';
+import { LucideAngularModule, Send, MapPin, Phone, Wallet, Calendar, FileText, CircleCheck, CircleX, Clock, Eye, Pencil, Trash2 } from 'lucide-angular';
 
 @Component({
   selector: 'app-board-card',
   standalone: true,
-  imports: [ProjectResultComponent, CommonModule, LucideAngularModule],
+  imports: [QuoteSendComponent, ProjectResultComponent, CommonModule, LucideAngularModule],
   templateUrl: './board-card.component.html',
   styleUrl: './board-card.component.css'
 })
 export class BoardCardComponent {
+  readonly Send = Send;
+  get quoteReference() {
+    return String(this.data.quote_folio ?? this.data.quote_id ?? '').padStart(3, '0');
+  }
+
+  get canSend() {
+    return this.type === 'quoting' && this.data?.quote_status === 'borrador' &&
+      Number(this.data.is_current) === 1 && !!this.data.quote_id;
+  }
+
+  quoteSent(id: number) {
+    if (this.data.quote_id !== id) return;
+    this.data.quote_status = 'enviada';
+    this.cardDeleted.emit();
+  }
+
   MapPin = MapPin;
   Phone = Phone;
   Wallet = Wallet;
