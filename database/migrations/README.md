@@ -1,3 +1,18 @@
+# Quote send confirmation (003)
+
+Both reference schemas already include 001, 002 and 003. Do not replay migrations on a fresh installation. For an existing installation, verify the target server and database and take a restorable backup before DDL. Check each column before applying its migration in order.
+
+```sql
+SELECT DATABASE(), @@hostname, @@port, @@server_uuid;
+SHOW CREATE TABLE quotes;
+SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA
+FROM information_schema.columns
+WHERE table_schema = DATABASE() AND table_name = 'quotes'
+  AND column_name IN ('special_conditions', 'down_payment_percent', 'sent_at');
+```
+
+Run 003 only if the first two migrations are present and sent_at is absent. If sent_at is already a nullable TIMESTAMP with a NULL default and no automatic update, skip 003. Stop on any other definition. MySQL DDL commits implicitly. Recheck the definition and row count afterwards. Existing send dates remain unknown. Deploy compatible schema changes before the API.
+
 # Quote special conditions (001)
 
 This folder contains additive migrations, not database dumps. Never import

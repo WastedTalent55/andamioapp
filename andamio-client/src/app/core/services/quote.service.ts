@@ -46,8 +46,8 @@ export class QuoteService {
     return this.http.put<QuoteUpdateResponse>(`${this.apiUrl}/${id}`, data);
   }
 
-  updateQuoteStatus(id: number, status: string): Observable<ApiResponse<unknown>> {
-    return this.http.patch<ApiResponse<unknown>>(`${this.apiUrl}/${id}/status`, { status });
+  updateQuoteStatus(id: number, status: string, version?: number): Observable<ApiResponse<unknown>> {
+    return this.http.patch<ApiResponse<unknown>>(`${this.apiUrl}/${id}/status`, version === undefined ? { status } : { status, version_number: version });
   }
 
   getQuoteHistory(id: number): Observable<ApiResponse<QuoteVersionHistoryEntry[]>> {

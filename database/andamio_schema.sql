@@ -166,6 +166,7 @@ CREATE TABLE `quotes` (
   `total_amount` decimal(10,2) DEFAULT '0.00',
   `down_payment_percent` tinyint unsigned NOT NULL DEFAULT '50',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `sent_at` timestamp NULL DEFAULT NULL,
   `tenant_id` int NOT NULL,
   `quote_folio` int DEFAULT NULL,
   `root_quote_id` int DEFAULT NULL COMMENT 'Apunta a la v1 de esta cotización. NULL = esta fila ES la v1.',

@@ -2,6 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
 import {BehaviorSubject, Subject, of} from 'rxjs';
 import {QuoteAcceptanceService} from '../../../core/services/quote-acceptance.service';
+import { QuotePdf } from '../quote-pdf';
 import jsPDF from 'jspdf';
 import {QuotePreviewComponent} from './quote-preview.component';
 import {QuoteService} from '../../../core/services/quote.service';
@@ -13,7 +14,7 @@ describe('QuotePreview special conditions and PDF', () => {
 
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   const quote: any = {quote_id: 9, is_current: 1, customer_id: 1, evaluation_id: null, quote_folio: 9, version_number: 1,
-    status: 'borrador', total_amount: 100, evaluation_discount: 0, delivery_time: 3, phone: '0000000000',
+    status: 'borrador', total_amount: 100, evaluation_discount: 0, delivery_time: 3, phone: '5512345678',
     special_conditions: 'Acuerdo ñ\nEntrega especial', items: [{type: 'material', description: 'Material', unit_price: 50, quantity: 2, unit: 'pza'}]};
   beforeEach(async () => {
     params = new BehaviorSubject(convertToParamMap({id: '9'}));
@@ -53,7 +54,7 @@ describe('QuotePreview special conditions and PDF', () => {
     expect(fixture.nativeElement.textContent).toContain('35%');
     expect(fixture.nativeElement.textContent).toContain('$35.00');
 
-    const currencySpy = spyOn<any>(component, 'formatCurrency').and.callThrough();
+    const currencySpy = spyOn<any>(QuotePdf.prototype, 'formatCurrency').and.callThrough();
     const generatedPdf: jsPDF = (component as any).generatePDF();
     expect(generatedPdf.getNumberOfPages()).toBeGreaterThan(0);
     expect(currencySpy).toHaveBeenCalledWith(35);
@@ -156,8 +157,8 @@ describe('QuotePreview special conditions and PDF', () => {
     component.quoteData!.special_conditions = 'Particulares de prueba\n'.repeat(210);
     const doc: jsPDF = (component as any).generatePDF(); expect(doc.getNumberOfPages()).toBeGreaterThan(3);
   });
-  it('WhatsApp generates the same PDF before opening its existing link', () => {
-    const open = spyOn(window, 'open'); const download = spyOn(component, 'downloadPDF'); component.sendWhatsApp(); expect(download).toHaveBeenCalledTimes(1);
+  it('WhatsApp opens the chat and downloads the same PDF', () => {
+    const open = spyOn(window, 'open').and.returnValue({} as Window); const download = spyOn(component, 'downloadPDF'); component.sendWhatsApp(); expect(download).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith(jasmine.stringMatching(/^https:\/\/wa.me\//), '_blank');
   });
 });

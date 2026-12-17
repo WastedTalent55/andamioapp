@@ -170,7 +170,7 @@ const updateQuoteStatus = async (req, res) => {
         const { status } = req.body;
         const tenantId = req.user.tenantId;
 
-        const updated = await QuoteService.updateQuoteStatus(id, tenantId, status);
+        const updated = await QuoteService.updateQuoteStatus(id, tenantId, status, req.body.version_number);
 
         if (!updated) {
             return res.status(404).json({

@@ -7,7 +7,7 @@
      }">
 
   <!-- 1. Título Dinámico (Requested Work para Eval y Quote) -->
-   <div class="card-header">
+   <div class="card-header" [class.quote-header]="type === 'quoting'">
 
     @if(type === 'evaluations'){
       <span 
@@ -22,6 +22,7 @@
 
     @if(type === 'quoting'){
 
+        <span class="quote-reference">COTIZACIÓN #{{ quoteReference }} · v{{ data.version_number }}</span>
         <span class="status-pill quote">
             {{data.quote_status | uppercase}}
         </span>
@@ -48,7 +49,13 @@
 
   <div class="card-date">
     <lucide-icon [img]="Calendar" size="15"></lucide-icon>
-    {{ data.created_at | date:'dd MMM yyyy' }}
+    @if (data.quote_status === 'borrador') {
+      Creada: {{ data.created_at | date:'dd MMM yyyy' }}
+    } @else if (data.quote_status === 'enviada') {
+      {{ data.sent_at ? 'Enviada: ' + (data.sent_at | date:'dd MMM yyyy') : 'Fecha de envío no registrada' }}
+    } @else {
+      {{ data.created_at | date:'dd MMM yyyy' }}
+    }
   </div>
 
 }
@@ -186,16 +193,31 @@
 
     @if(type === 'quoting'){
       <div class="quote-actions">
-        <button
-          class="btn-action primary"
-          [disabled]="accepting || deleting" (click)="acceptQuote()">
-          <lucide-icon
-            [img]="CircleCheck"
-            size="18">
-          </lucide-icon>
-          Cotización aceptada
-        </button>
+        @if (canSend) {
+          <app-quote-send #sender [quote]="data" (sent)="quoteSent($event)" />
+          <button type="button" class="btn-action primary send-quote"
+                  [disabled]="accepting || deleting || sender.busy" (click)="sender.openWhatsApp()">
+            <lucide-icon [img]="Send" size="18"></lucide-icon>
+            Enviar cotización
+          </button>
+        } @else {
+          <button
+            class="btn-action primary"
+            [disabled]="accepting || deleting" (click)="acceptQuote()">
+            <lucide-icon
+              [img]="CircleCheck"
+              size="18">
+            </lucide-icon>
+            Cotización aceptada
+          </button>
+        }
         <div class="quote-icon-actions">
+          @if (canSend) {
+            <button type="button" class="btn-icon" title="Cotización aceptada" aria-label="Aceptar cotización"
+                    [disabled]="accepting || deleting" (click)="acceptQuote()">
+              <lucide-icon [img]="CircleCheck" size="18"></lucide-icon>
+            </button>
+          }
           <button
             class="btn-icon"
             title="Ver cotización"

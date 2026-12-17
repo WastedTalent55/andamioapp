@@ -105,6 +105,7 @@ CREATE TABLE `quotes` (
   `down_payment_percent` tinyint unsigned NOT NULL DEFAULT '50',
   CONSTRAINT `chk_quotes_down_payment_percent` CHECK (`down_payment_percent` BETWEEN 0 AND 100),
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `sent_at` timestamp NULL DEFAULT NULL,
   `tenant_id` int NOT NULL,
   `quote_folio` int DEFAULT NULL,
   `root_quote_id` int DEFAULT NULL COMMENT 'Root quote version; NULL means this row is version 1.',

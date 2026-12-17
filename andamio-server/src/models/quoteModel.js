@@ -1,3 +1,4 @@
+const quoteTimestamps = require('./quoteTimestamps');
 const db = require('../config/db');
 
 
@@ -155,14 +156,15 @@ const Quote = {
             q.status,
             q.root_quote_id,
             q.is_current,
-            q.created_at, 
+            q.created_at,
+            UNIX_TIMESTAMP(q.sent_at) AS sent_epoch,
             CONCAT(c.first_name, ' ', c.last_name) AS customer_name,
             c.phone,
             ca.full_address
         FROM quotes q
         -- 🛠️ CAMBIO: Usamos LEFT JOIN para que no se oculte la cotización si falta el cliente
         LEFT JOIN customers c
-            ON q.customer_id = c.id
+            ON q.customer_id = c.id AND c.tenant_id = q.tenant_id
         -- Este ya estaba bien, pero asegúrate de que sea LEFT JOIN
         LEFT JOIN customer_addresses ca
             ON c.id = ca.customer_id
@@ -172,7 +174,7 @@ const Quote = {
         [id, tenantId]
     );
     // 🛠️ IMPORTANTE: rows es un array, devolvemos el primer elemento
-    return rows[0]; 
+    return quoteTimestamps(rows)[0];
 },
 
     getAllByTenant: async (tenantId) => {
@@ -181,6 +183,7 @@ const Quote = {
             `
             SELECT 
                 q.*,
+                UNIX_TIMESTAMP(q.sent_at) AS sent_epoch,
                 CONCAT(c.first_name,' ',c.last_name) AS customer_name
 
             FROM quotes q
@@ -197,7 +200,7 @@ const Quote = {
         );
 
 
-        return rows;
+        return quoteTimestamps(rows);
     },
 
     update: async (id, tenantId, data, connection = db) => {
@@ -324,6 +327,7 @@ const Quote = {
                 total_amount,
                 down_payment_percent,
                 is_current,
+                UNIX_TIMESTAMP(sent_at) AS sent_epoch,
                 created_at
             FROM quotes
             WHERE tenant_id = ?
@@ -333,7 +337,7 @@ const Quote = {
             [tenantId, rootId, rootId]
         );
 
-        return rows;
+        return quoteTimestamps(rows);
     },
 
 
@@ -351,8 +355,9 @@ const Quote = {
 
     // The caller holds the quote row lock and skips unchanged values.
     updateStatus: async (id, tenantId, status, connection) => {
+        const stamp = status === 'enviada' ? ', sent_at = COALESCE(sent_at, CURRENT_TIMESTAMP)' : '';
         const [result] = await connection.query(
-            `UPDATE quotes SET status = ?
+            `UPDATE quotes SET status = ?${stamp}
              WHERE id = ? AND tenant_id = ? AND is_current = 1
                AND status <> 'aceptada'`,
             [status, id, tenantId]

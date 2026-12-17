@@ -38,7 +38,7 @@
           (click)="markAsSent()"
           title="Marcar como enviada">
           <lucide-icon [img]="Send" size="17"></lucide-icon>
-          <span>Enviar</span>
+          <span>Confirmar</span>
         </button>
 
         <button *ngIf="isCurrent" class="icon-action" (click)="editQuote()" title="Editar cotización">
@@ -57,6 +57,9 @@
         </button>
       </div>
 
+      @if (quoteData?.status === 'enviada') {
+        <p class="control-description">{{ quoteData?.sent_at ? 'Enviada: ' + (quoteData?.sent_at | date:'dd MMM yyyy') : 'Fecha de envío no registrada' }}</p>
+      }
       @if (isCurrent) {
         <h3 class="sidebar-section-title">MARCA</h3>
         <div class="card-andamio preview-toolbar">
@@ -136,6 +139,9 @@
                 <strong>{{ v.total_amount | currency }}</strong>
                 <span>Anticipo {{ v.down_payment_percent }}%</span>
               </span>
+              @if (v.status === 'enviada' || v.sent_at) {
+                <span>{{ v.sent_at ? 'Enviada: ' + (v.sent_at | date:'dd MMM yyyy') : 'Fecha de envío no registrada' }}</span>
+              }
               <span class="version-action">{{ v.quote_id === quoteData?.quote_id ? 'En pantalla' : 'Consultar →' }}</span>
             </button>
           }
@@ -381,4 +387,9 @@
 
 @if (result) {
   <app-project-result [result]="result" (dismissed)="result = undefined"></app-project-result>
+}
+
+@if (isCurrent && quoteData) {
+  <app-quote-send [previewDownload]="downloadForSend" [quote]="quoteData" [company]="tenantConfig?.company_name"
+    (sent)="sent($event)" />
 }
