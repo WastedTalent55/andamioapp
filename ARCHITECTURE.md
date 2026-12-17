@@ -73,6 +73,12 @@ La API devuelve `start_date` y `estimated_end_date` como `YYYY-MM-DD` o `null`. 
 
 Las consultas de lectura de proyectos y del resumen del tablero usan `dateStrings: ['DATE']` de mysql2 para evitar la conversión a medianoche local y la posterior serialización en UTC. El pool conserva su configuración y los campos `DATETIME` y `TIMESTAMP`, como `created_at`, mantienen su tratamiento habitual.
 
+### Citas de evaluación en el tablero
+
+Una cita combina día y hora locales. En `GET /api/board/summary`, la consulta aplica `DATE_FORMAT(e.scheduled_date, '%Y-%m-%dT%H:%i:%s')` al `DATETIME` de la evaluación. Así, `eval_date` llega como `YYYY-MM-DDTHH:mm:ss` sin zona ni desplazamiento. Las cotizaciones directas devuelven `null`. Si falta el horario, la tarjeta de evaluación muestra «Sin horario definido».
+
+La tarjeta conserva la hora agendada sin convertirla a UTC. Los timestamps de auditoría representan instantes. En este resumen, `created_at` corresponde a la cotización y nunca sustituye la cita. El cambio se limita al resumen y conserva los criterios de estado y orden del tablero.
+
 ## Cotizaciones y versiones
 
 Una cotización puede partir de un cliente o de una evaluación. [quoteService.js](andamio-server/src/services/quoteService.js) guarda cabecera y partidas en una conexión transaccional. Para asignar un folio bloquea la fila del tenant antes de consultar el máximo del negocio.
@@ -138,5 +144,6 @@ El [workflow de GitHub Pages](.github/workflows/deploy.yml) usa Node 20, compila
 
 - **Cliente.** Jasmine y Karma cubren los formularios, la navegación entre versiones, las restricciones históricas, el PDF y los botones de aceptación con HTTP simulado. El flujo se revisó también en el simulador móvil de Chrome en ambas orientaciones.
 - **Servidor.** El ejecutor de Node.js combina pruebas con dobles y pruebas optativas con MySQL. La [prueba de aceptación](andamio-server/test/project-acceptance-integration.test.js) cubre solicitudes concurrentes, idempotencia, historial, importes y aislamiento. Otras pruebas ejercitan Express con JWT temporal y comparan registros antes y después de fallos SQL.
+- **Citas del tablero.** [La prueba HTTP](andamio-server/test/board-appointment-integration.test.js) crea y vuelve a consultar citas de mañana, tarde y medianoche. Compara el JSON con MySQL en UTC, America/Mexico_City y Asia/Tokyo. Las pruebas de Angular cubren la presentación, los horarios ausentes y las tarjetas de cotizaciones y proyectos.
 - **Evidencia y repetibilidad.** La validación real usó MySQL 8.0.44 aislado con ocho tablas InnoDB. El modo local recurrente de [isolated-db.cjs](andamio-server/test/isolated-db.cjs) exige seis tablas y excluye `projects`. El adaptador temporal y las comprobaciones adicionales que forzaron el orden de los bloqueos y errores tras crear o revincular proyectos no están incluidos en el repositorio.
 - **Alcance.** La prueba concurrente de hasta seis solicitudes por operación no mide capacidad sostenida. El bloqueo por tenant puede serializar trabajos independientes del mismo negocio. Siguen pendientes la optimización del bundle y la comprobación de equivalencia exacta con producción.
