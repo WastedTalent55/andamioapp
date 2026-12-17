@@ -5,7 +5,7 @@ const Board = {
     getSummary: async (tenantId) => {
 
         const [rows] = await db.query({
-            // Only project_start_date is a DATE. Evaluation times keep their normal parsing.
+            // Keep project dates as calendar dates. Return the appointment as local wall time.
             dateStrings: ['DATE'],
             sql: `
             SELECT * FROM (
@@ -14,7 +14,7 @@ const Board = {
                     e.requested_work,
                     q.created_at,
                     e.id as eval_id,
-                    e.scheduled_date as eval_date,
+                    DATE_FORMAT(e.scheduled_date, '%Y-%m-%dT%H:%i:%s') AS eval_date,
                     c.phone,
                     e.requirements,
 
