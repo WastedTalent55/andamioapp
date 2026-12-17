@@ -34,7 +34,11 @@ Both the board and preview call the same acceptance endpoint. With no project in
 
 MySQL enforces uniqueness on `projects.quote_id` for an individual version. The service coordinates transactions and row locks to enforce one project per family. Multiple existing matches produce a conflict and leave the records intact.
 
-Project start and estimated end dates are calendar dates. The API returns `start_date` and `estimated_end_date` as `YYYY-MM-DD` or `null`. Timestamps such as `created_at` retain their time information.
+## Dates and times
+
+- **Project dates.** `start_date` and `estimated_end_date` represent calendar days (`YYYY-MM-DD` or `null`).
+- **Evaluation appointments.** `GET /api/board/summary` returns `eval_date` as local date and time (`YYYY-MM-DDTHH:mm:ss`, without a UTC suffix or offset). The board displays the scheduled day and time. Direct quotes have no evaluation and return `null`.
+- **Audit timestamps.** Fields such as `created_at` represent instants and retain their UTC timestamps in JSON.
 
 ## Stack and repository
 
@@ -90,12 +94,12 @@ Open [the local app](http://localhost:4200). Development requests target `http:/
 | `andamio-client` | `npm test -- --watch=false` | Angular components and services with Jasmine and Karma. Requires a compatible browser. |
 | `andamio-client` | `npm run build -- --configuration production` | Optimized application build |
 
-Run integration tests only on a verified, disposable instance. The [test infrastructure](andamio-server/test/README.md) includes a local six-table fixture that excludes `projects`. Acceptance and calendar date tests ran on disposable instances with eight tables. Additional lock-order and rollback checks ran temporarily and are not part of the repository. See [validation scope and limitations](ARCHITECTURE.md#validacion) for details.
+Run integration tests only on a verified, disposable instance. The [test infrastructure](andamio-server/test/README.md) includes a local six-table fixture that excludes `projects`. Acceptance, calendar date and board appointment tests ran on disposable instances with eight tables. The board tests checked the exact HTTP values in UTC, America/Mexico_City and Asia/Tokyo. Additional lock-order and rollback checks ran temporarily and are not part of the repository. See [validation scope and limitations](ARCHITECTURE.md#validacion) for details.
 
 ## Known limits
 
 - Historical PDFs are regenerated from versioned commercial data and current business details. Branding, contact information and general terms can change. Standard PDF fonts have limited glyph coverage.
-- Evaluation dates and times need a consistent time-zone policy across MySQL, the API and browser.
+- The local appointment format applies to the board summary. Other evaluation endpoints retain their existing date handling.
 - Tenant-level locking can serialize unrelated operations for the same business. Sustained-load testing and Angular bundle optimization remain open.
 - The local checks did not establish exact parity with production.
 

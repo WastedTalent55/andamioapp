@@ -33,9 +33,13 @@
 @if (type === 'evaluations') {
 
   <div class="card-date">
-    {{ data.eval_date | date:'EEE d MMM' }}
-    ·
-    {{ data.eval_date | date:'shortTime' }}
+    @if (data.eval_date && data.eval_date.length >= 16) {
+      {{ data.eval_date | date:'EEE d MMM' }}
+      ·
+      {{ data.eval_date | date:'shortTime' }}
+    } @else {
+      Sin horario definido
+    }
   </div>
 
 }
