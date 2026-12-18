@@ -359,6 +359,25 @@ margin-bottom:18px;
   gap: 8px;
 }
 
+.evaluation-note-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.evaluation-note-actions .btn-action:only-child {
+  grid-column: 1 / -1;
+}
+
+.evaluation-actions .evaluation-note-actions .btn-action {
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .evaluation-icon-actions {
   display: flex;
   gap: 8px;

@@ -188,6 +188,7 @@
       </div>
       <button
   type="submit"
+  [disabled]="evaluationPending"
   class="btn-andamio full-width">
 
   {{ isEditMode ? 'GUARDAR CAMBIOS' : 'FINALIZAR COTIZACIÓN' }}
