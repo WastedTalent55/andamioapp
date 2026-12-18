@@ -56,6 +56,32 @@ export class BoardCardComponent {
     this.cardDeleted.emit();
   }
 
+  openingQuote = false;
+
+  get hasEvaluationNotes(): boolean {
+    const notes = this.data?.requirements;
+    return typeof notes === 'string' && notes.trim().length > 0;
+  }
+
+  get canCreateQuote(): boolean {
+    const id = this.data?.eval_id;
+    return this.type === 'evaluations' && this.hasEvaluationNotes &&
+      Number.isSafeInteger(id) && id > 0 && !this.data.quote_id &&
+      !this.deleting && !this.openingQuote;
+  }
+
+  async createQuote() {
+    if (!this.canCreateQuote) return;
+    this.openingQuote = true;
+    try {
+      await this.router.navigate(['/evaluations', this.data.eval_id, 'create-quote']);
+    } catch {
+      alert('No se pudo abrir el formulario de cotización.');
+    } finally {
+      this.openingQuote = false;
+    }
+  }
+
   openNotes() {
     const evalId = this.data.eval_id;
 

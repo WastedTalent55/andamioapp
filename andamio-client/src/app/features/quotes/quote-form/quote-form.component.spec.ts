@@ -1,7 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
 import {Location} from '@angular/common';
-import {of} from 'rxjs';
+import {of, Subject} from 'rxjs';
 import {QuoteFormComponent} from './quote-form.component';
 import {QuoteService} from '../../../core/services/quote.service';
 import {EvaluationService} from '../../../core/services/evaluation.service';
@@ -28,6 +28,56 @@ describe('QuoteForm special conditions', () => {
     fixture = TestBed.createComponent(QuoteFormComponent); component = fixture.componentInstance; fixture.detectChanges();
     component.quoteForm.patchValue({delivery_time: 3});
   }
+  for (const evaluationFirst of [true, false]) {
+    it('waits for both evaluation and quote before saving, evaluation first: ' + evaluationFirst, () => {
+      route.snapshot.paramMap = convertToParamMap({evaluationId: 7});
+      const evaluation = new Subject<any>();
+      const existing = new Subject<any>();
+      spyOn(TestBed.inject(EvaluationService), 'getEvaluationById').and.returnValue(evaluation);
+      quotes.getQuoteByEvaluationId.and.returnValue(existing);
+      start();
+      const sendEvaluation = () => {
+        evaluation.next({success: true, data: {customer_id: 12, requirements: ' Medidas ', evaluation_cost: 25}});
+        evaluation.complete();
+      };
+      const sendQuote = () => {
+        existing.next({success: true, data: evaluationFirst ? {items: []} : {quote_id: 9, delivery_time: 3, items: []}});
+        existing.complete();
+      };
+      (evaluationFirst ? sendEvaluation : sendQuote)();
+      component.onSubmit();
+      const submit = fixture.nativeElement.querySelector('[type=submit]');
+      expect(submit.disabled).toBeTrue();
+      expect(quotes.createQuote).not.toHaveBeenCalled();
+      expect(quotes.updateQuote).not.toHaveBeenCalled();
+      (evaluationFirst ? sendQuote : sendEvaluation)();
+      fixture.detectChanges();
+      expect(submit.disabled).toBeFalse();
+      expect(component.evaluationNotes).toBe(' Medidas ');
+      expect(component.evaluation_discount).toBe(25);
+      expect(quotes.getQuoteByEvaluationId).toHaveBeenCalledWith(7);
+      component.onSubmit();
+      if (evaluationFirst) {
+        expect(quotes.createQuote.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({evaluation_id: 7, customer_id: 12}));
+      } else {
+        expect(quotes.updateQuote).toHaveBeenCalled();
+        expect(quotes.createQuote).not.toHaveBeenCalled();
+      }
+    });
+  }
+
+  it('blocks creation on quote lookup error', () => {
+    route.snapshot.paramMap = convertToParamMap({evaluationId: 7});
+    const existing = new Subject<any>();
+    quotes.getQuoteByEvaluationId.and.returnValue(existing);
+    start();
+    existing.error(new Error('lookup'));
+    component.onSubmit();
+    expect(window.alert).toHaveBeenCalled();
+    expect(quotes.createQuote).not.toHaveBeenCalled();
+    expect(component.evaluationPending).toBeTrue();
+  });
+
   it('creates with multiline conditions without changing totals', () => {
     start(); component.addRow('labor'); component.laborItems.at(0).patchValue({description: 'Trabajo', unit_price: 100, quantity: 2});
     const before = component.finalAmount;

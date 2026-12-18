@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { EvaluationService } from '../../../core/services/evaluation.service'; 
 import { QuoteService } from '../../../core/services/quote.service'; 
 import { Location } from '@angular/common';
+import { forkJoin } from 'rxjs';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Quote, QuoteItem } from '../../../core/models/quote.model';
@@ -33,6 +34,7 @@ export class QuoteFormComponent implements OnInit {
   evaluationNotes: string = '';
   evaluation_discount: number = 0;
   evaluationId!: number;
+  evaluationPending = false;
   customerId!: number;
   laborTotal = 0;
   materialTotal = 0;
@@ -55,7 +57,6 @@ export class QuoteFormComponent implements OnInit {
       // Modo estándar: cotización ligada a una evaluación
       this.evaluationId = Number(evaluationIdParam);
       this.loadEvaluationData();
-      this.loadExistingQuoteData();
 
     } else if (customerIdParam) {
       // 🆕 Modo directo: cotización nueva a partir de un cliente, sin evaluación
@@ -167,50 +168,56 @@ export class QuoteFormComponent implements OnInit {
     else this.materialItems.removeAt(index);
   }
 
-  private loadExistingQuoteData() {
-    this.quoteService.getQuoteByEvaluationId(this.evaluationId).subscribe((res) => {
-      const quote = res.data;
+  private loadEvaluationData() {
+    this.evaluationPending = true;
+    const reportError = () => alert('No se pudo cargar la evaluación o su cotización. Vuelve a abrir el formulario.');
+    forkJoin({
+      evaluation: this.evalService.getEvaluationById(this.evaluationId),
+      existing: this.quoteService.getQuoteByEvaluationId(this.evaluationId)
+    }).subscribe({
+      error: reportError,
+      next: ({ evaluation, existing }) => {
+        const data = evaluation.data;
+        if (!evaluation.success || !data?.customer_id || !existing.success || !Array.isArray(existing.data?.items)) {
+          reportError();
+          return;
+        }
 
-      if (quote && (quote.quote_id || quote.id)) {
-
-        this.isEditMode = true;
-        this.quoteId = quote.quote_id || quote.id;
-        this.currentVersion = quote.version_number || 1;
-
-        this.loadItemsIntoForm(quote.items);
-
-        this.quoteForm.patchValue({
-          special_conditions: quote.special_conditions ?? '',
-          delivery_time: parseInt(String(quote.delivery_time)),
-          evaluation_discount: quote.evaluation_discount > 0
-            ? Number(quote.evaluation_discount)
-            : this.evaluation_discount,
-          down_payment_percent: quote.down_payment_percent ?? 50,
-        });
-
-        this.updateTotals();
-
-      } else {
-        this.isEditMode = false;
-        this.quoteId = undefined;
-        this.updateTotals();
+        this.evaluationNotes = data.requirements ?? '';
+        this.customerId = data.customer_id;
+        this.evaluation_discount = Number(data.evaluation_cost) || 0;
+        this.quoteForm.patchValue({ evaluation_discount: this.evaluation_discount });
+        this.applyEvaluationQuote(existing.data);
+        this.evaluationPending = false;
       }
     });
   }
 
-  private loadEvaluationData() {
-    this.evalService.getEvaluationById(this.evaluationId).subscribe((res) => {
-      const data = res.data;
-      if (!data) return;
+  private applyEvaluationQuote(quote: Quote & { items: QuoteItem[] }) {
+    if (quote && (quote.quote_id || quote.id)) {
 
-      this.evaluationNotes = data.requirements ?? '';
-      this.customerId = data.customer_id;
-      this.evaluation_discount = Number(data.evaluation_cost) || 0; 
+      this.isEditMode = true;
+      this.quoteId = quote.quote_id || quote.id;
+      this.currentVersion = quote.version_number || 1;
+
+      this.loadItemsIntoForm(quote.items);
 
       this.quoteForm.patchValue({
-      evaluation_discount: this.evaluation_discount
-    });
-    });
+        special_conditions: quote.special_conditions ?? '',
+        delivery_time: parseInt(String(quote.delivery_time)),
+        evaluation_discount: quote.evaluation_discount > 0
+          ? Number(quote.evaluation_discount)
+          : this.evaluation_discount,
+        down_payment_percent: quote.down_payment_percent ?? 50,
+      });
+
+      this.updateTotals();
+
+    } else {
+      this.isEditMode = false;
+      this.quoteId = undefined;
+      this.updateTotals();
+    }
   }
 
   calculateRowTotal(type: 'labor' | 'material', index: number): number {
@@ -229,6 +236,7 @@ export class QuoteFormComponent implements OnInit {
   }
 
   onSubmit() {
+    if (this.evaluationPending) return;
     this.quoteForm.markAllAsTouched();
     if (this.quoteForm.invalid) {
       alert('❌ Por favor, completa todos los campos antes de finalizar.');

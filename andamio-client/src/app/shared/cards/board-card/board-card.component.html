@@ -156,21 +156,26 @@
     @if(type === 'evaluations'){
 
     <div class="evaluation-actions">
-      <button
-        class="btn-action"
-        (click)="openNotes()">
-
-        {{ data.requirements ? '📝 Ver Notas' : '📝 Crear Notas' }}
-
-      </button>
+      @if (hasEvaluationNotes) {
+        <div class="evaluation-note-actions">
+          <button class="btn-action" (click)="openNotes()">Ver notas</button>
+          @if (!data.quote_id) {
+            <button class="btn-action" [disabled]="!canCreateQuote" (click)="createQuote()">Crear cotización</button>
+          }
+        </div>
+      } @else {
+        <button class="btn-action" (click)="openNotes()">📝 Crear Notas</button>
+      }
 
       <div class="evaluation-icon-actions">
-        <button
-          class="btn-icon"
-          title="Editar evaluación"
-          (click)="editEvaluation($event)">
-          <lucide-icon [img]="Pencil" size="16"></lucide-icon>
-        </button>
+        @if (!hasEvaluationNotes) {
+          <button
+            class="btn-icon"
+            title="Editar evaluación"
+            (click)="editEvaluation($event)">
+            <lucide-icon [img]="Pencil" size="16"></lucide-icon>
+          </button>
+        }
 
         <button
           class="btn-icon delete"
