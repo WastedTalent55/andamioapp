@@ -1,3 +1,4 @@
+import { ProjectSavedComponent } from '../../../shared/ui/project-saved.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -10,7 +11,7 @@ import { LucideAngularModule, Search } from 'lucide-angular';
 @Component({
   selector: 'app-project-list',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent, ProjectCardComponent, LucideAngularModule],
+  imports: [ProjectSavedComponent, CommonModule, PageHeaderComponent, ProjectCardComponent, LucideAngularModule],
   templateUrl: './project-list.component.html',
   styleUrl: './project-list.component.css'
 })

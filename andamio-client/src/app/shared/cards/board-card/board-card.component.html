@@ -8,6 +8,9 @@
 
   <!-- 1. Título Dinámico (Requested Work para Eval y Quote) -->
    <div class="card-header">
+    @if ((type === 'active' || type === 'finished') && data.project_id) {
+      <app-project-edit-action [projectId]="data.project_id" origin="board"></app-project-edit-action>
+    }
 
     @if(type === 'evaluations'){
       <span 
@@ -59,6 +62,8 @@
 
     {{ data.first_name }} {{ data.last_name }}
 
+  } @else if ((type === 'active' || type === 'finished') && data.project_name) {
+    {{ data.project_name }}
   } @else {
 
     {{ data.requested_work || 'Cotización directa' }}

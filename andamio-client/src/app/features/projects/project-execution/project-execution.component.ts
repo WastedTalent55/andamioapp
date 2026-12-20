@@ -1,3 +1,5 @@
+import { ProjectSavedComponent } from '../../../shared/ui/project-saved.component';
+import { ProjectEditActionComponent } from '../../../shared/ui/project-edit-action.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -7,7 +9,7 @@ import { Project } from '../../../core/models/project.model';
 @Component({
   selector: 'app-project-execution',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [ProjectEditActionComponent, ProjectSavedComponent, CommonModule, RouterModule],
   templateUrl: './project-execution.component.html',
   styleUrl: './project-execution.component.css'
 })

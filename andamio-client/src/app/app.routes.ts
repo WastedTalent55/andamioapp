@@ -73,6 +73,7 @@ export const routes: Routes = [
             // 6. Fase de Ejecución y Rentabilidad (El trabajo ya agendado)
             { path: 'projects', component: ProjectListComponent },
             { path: 'projects/new/:quoteId', component: ProjectFormComponent },
+            { path: 'projects/:id/edit', component: ProjectFormComponent },
             { path: 'projects/:id/execution', component: ProjectExecutionComponent },
 
             //7. Ajustes del tenant

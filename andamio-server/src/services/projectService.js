@@ -80,6 +80,46 @@ async function accept(tenantId, quoteId, projectData) {
     });
 }
 
+function calendarDate(value) {
+    if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return day >= 1 && day <= days[month - 1];
+}
+
+function validateUpdate(id, data) {
+    const invalid = message => { throw createError(message, 'INVALID_PROJECT'); };
+    if (!/^[1-9]\d*$/.test(String(id)) || !Number.isSafeInteger(Number(id))) {
+        invalid('Identificador de proyecto inválido.');
+    }
+    const fields = ['project_name', 'start_date', 'estimated_end_date', 'notes', 'status'];
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.keys(data).length ||
+        Object.keys(data).some(key => !fields.includes(key))) {
+        invalid('Campos de proyecto inválidos.');
+    }
+    const changes = {...data};
+    if ('project_name' in changes && (typeof changes.project_name !== 'string' ||
+        !changes.project_name.trim() || [...changes.project_name].length > 255)) {
+        invalid('El nombre es obligatorio y admite hasta 255 caracteres.');
+    }
+    if ('notes' in changes && changes.notes !== null &&
+        (typeof changes.notes !== 'string' || Buffer.byteLength(changes.notes) > 65535)) {
+        invalid('Notas inválidas o demasiado largas.');
+    }
+    if ('status' in changes && !['activo', 'pausado', 'finalizado', 'cancelado'].includes(changes.status)) {
+        invalid('Estado de proyecto inválido.');
+    }
+    for (const key of ['start_date', 'estimated_end_date']) {
+        // Existing clients also send an empty native date input to clear a date.
+        if (changes[key] === '') changes[key] = null;
+        if (key in changes && changes[key] !== null && !calendarDate(changes[key])) {
+            invalid('Fecha de proyecto inválida.');
+        }
+    }
+    return changes;
+}
+
 const ProjectService = {
     acceptQuote: (tenantId, quoteId) => accept(tenantId, quoteId),
     createProjectFromQuote: (tenantId, quoteId, data) => accept(tenantId, quoteId, data ?? {}),
@@ -93,7 +133,18 @@ const ProjectService = {
     },
 
     updateProject: async (id, tenantId, data) => {
-        return Project.update(id, tenantId, data);
+        const changes = validateUpdate(id, data);
+        return inTransaction(async connection => {
+            const current = await Project.lockDates(id, tenantId, connection);
+            if (!current) return false;
+            const {start_date: start, estimated_end_date: end} = {...current, ...changes};
+            const datesChanged = start !== current.start_date || end !== current.estimated_end_date;
+            if (datesChanged && start && end && start > end) {
+                throw createError('La entrega estimada no puede ser anterior al inicio.', 'INVALID_PROJECT');
+            }
+            await Project.update(id, tenantId, changes, connection);
+            return true;
+        });
     },
 
     getStats: async (tenantId) => {
