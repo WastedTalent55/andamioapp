@@ -290,6 +290,11 @@ text-transform:uppercase;
 }
 
 
+.kanban-card:is(.active-border, .finished-border) :is(.card-work, .card-client, .address) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .card-work{
 
 font-size:1.15rem;
