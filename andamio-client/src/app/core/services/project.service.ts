@@ -56,7 +56,7 @@ export class ProjectService {
     return this.http.get<ApiResponse<Project>>(`${this.apiUrl}/${id}`);
   }
 
-  updateProject(id: number, data: Partial<Project>): Observable<ApiResponse<unknown>> {
+  updateProject(id: number, data: Partial<ProjectFormData>): Observable<ApiResponse<unknown>> {
     return this.http.put<ApiResponse<unknown>>(`${this.apiUrl}/${id}`, data);
   }
 

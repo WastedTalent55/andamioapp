@@ -1,3 +1,4 @@
+import { ProjectEditActionComponent } from '../../../shared/ui/project-edit-action.component';
 import { CommonModule } from '@angular/common';
 import { Component, Input, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -7,7 +8,7 @@ import { LucideAngularModule, HardHat, Phone, MapPin, Calendar, Wallet } from 'l
 @Component({
   selector: 'app-project-card',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [ProjectEditActionComponent, CommonModule, LucideAngularModule],
   templateUrl: './project-card.component.html',
   styleUrl: './project-card.component.css'
 })

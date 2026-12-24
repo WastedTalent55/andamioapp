@@ -1,7 +1,7 @@
 <div class="form-container">
   <div class="form-header">
-    <h3><lucide-icon [img]="HardHat" size="20"></lucide-icon> INICIAR PROYECTO</h3>
-    <button type="button" class="btn-close" (click)="closeForm()" title="Cerrar">
+    <h3><lucide-icon [img]="HardHat" size="20"></lucide-icon> {{ projectId !== undefined ? 'Editar proyecto' : 'INICIAR PROYECTO' }}</h3>
+    <button type="button" class="btn-close" (click)="closeForm()" title="Cerrar" [disabled]="projectId !== undefined && submitting">
       <lucide-icon [img]="X" size="20"></lucide-icon>
     </button>
   </div>
@@ -14,31 +14,42 @@
     </span>
   </div>
 
-  <form [formGroup]="projectForm" (ngSubmit)="onSubmit()" class="andamio-form">
+  @if (error) { <p role="alert">{{ error }}</p> }
+  @if (projectId !== undefined && !initial && !error) { <p role="status">Cargando proyecto…</p> }
+
+  <form *ngIf="projectId === undefined || initial" [formGroup]="projectForm" (ngSubmit)="onSubmit()" class="andamio-form">
 
     <div class="form-group">
       <label>NOMBRE DEL PROYECTO</label>
-      <input type="text" formControlName="project_name" class="form-control" placeholder="Ej: Remodelación cocina — Casa Pérez">
+      <input [readOnly]="projectId !== undefined && submitting" type="text" formControlName="project_name" class="form-control" placeholder="Ej: Remodelación cocina — Casa Pérez">
     </div>
 
     <div class="grid-row">
       <div class="form-group">
         <label>FECHA DE INICIO</label>
-        <input type="date" formControlName="start_date" class="form-control">
+        <input type="date" [readOnly]="projectId !== undefined && submitting" formControlName="start_date" class="form-control">
       </div>
       <div class="form-group">
         <label>FECHA ESTIMADA DE ENTREGA</label>
-        <input type="date" formControlName="estimated_end_date" class="form-control">
+        <input type="date" [readOnly]="projectId !== undefined && submitting" formControlName="estimated_end_date" class="form-control">
       </div>
     </div>
 
     <div class="form-group">
-      <label>NOTAS INICIALES (OPCIONAL)</label>
-      <textarea formControlName="notes" class="form-control" rows="3" placeholder="Cualquier detalle para arrancar el proyecto"></textarea>
+      <label>{{ projectId !== undefined ? 'NOTAS GENERALES (OPCIONAL)' : 'NOTAS INICIALES (OPCIONAL)' }}</label>
+      <textarea [readOnly]="projectId !== undefined && submitting" formControlName="notes" class="form-control" rows="3" placeholder="Cualquier detalle para arrancar el proyecto"></textarea>
     </div>
 
+    @if (validationMessage) { <p role="alert">{{ validationMessage }}</p> }
+    @if (projectId !== undefined) {
+      <button type="button" class="btn-andamio" [disabled]="submitting" (click)="closeForm()">Cancelar</button>
+    }
     <button type="submit" class="btn-andamio full-width" [disabled]="projectForm.invalid || submitting">
-      {{ submitting ? 'CREANDO PROYECTO...' : 'CREAR PROYECTO Y ACEPTAR COTIZACIÓN' }}
+      @if (projectId !== undefined) {
+        {{ submitting ? 'Guardando…' : 'Guardar cambios' }}
+      } @else {
+        {{ submitting ? 'CREANDO PROYECTO...' : 'CREAR PROYECTO Y ACEPTAR COTIZACIÓN' }}
+      }
     </button>
   </form>
 </div>

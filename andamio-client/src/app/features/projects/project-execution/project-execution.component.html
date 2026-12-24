@@ -1,3 +1,4 @@
+<app-project-saved></app-project-saved>
 <div class="execution-container">
 
   <div class="loading-state" *ngIf="loading">Cargando proyecto...</div>
@@ -9,7 +10,9 @@
 
   <div class="card-andamio project-header" *ngIf="!loading && project">
     <div>
-      <span class="status-pill" [ngClass]="project.status">{{ project.status | uppercase }}</span>
+      <app-project-edit-action [projectId]="project.id" origin="execution">
+        <span class="status-pill" [ngClass]="project.status">{{ project.status | uppercase }}</span>
+      </app-project-edit-action>
       <h2>{{ project.project_name }}</h2>
       <p class="control-description">
         Cliente: <strong>{{ project.customer_name }}</strong> ·

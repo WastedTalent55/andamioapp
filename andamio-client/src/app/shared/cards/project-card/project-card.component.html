@@ -1,6 +1,8 @@
 <div class="project-card" (click)="openProject()">
 
-  <span class="status-pill" [ngClass]="project.status">{{ project.status | uppercase }}</span>
+  <app-project-edit-action [projectId]="project.id" origin="list">
+    <span class="status-pill" [ngClass]="project.status">{{ project.status | uppercase }}</span>
+  </app-project-edit-action>
 
   <h3 class="project-name">{{ project.project_name }}</h3>
 

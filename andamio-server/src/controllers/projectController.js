@@ -95,10 +95,10 @@ const updateProject = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            error: error.message
-        });
+        if (error.code === 'INVALID_PROJECT') {
+            return res.status(400).json({success: false, message: error.message});
+        }
+        res.status(500).json({success: false, message: 'No se pudo actualizar el proyecto.'});
     }
 };
 

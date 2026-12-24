@@ -109,27 +109,22 @@ const Project = {
         return rows[0] || null;
     },
 
-    update: async (id, tenantId, data) => {
-        const [result] = await db.query(
-            `UPDATE projects
-             SET project_name = ?,
-                 start_date = ?,
-                 estimated_end_date = ?,
-                 status = ?,
-                 notes = ?
-             WHERE id = ? AND tenant_id = ?`,
-            [
-                data.project_name,
-                data.start_date || null,
-                data.estimated_end_date || null,
-                data.status,
-                data.notes || null,
-                id,
-                tenantId
-            ]
-        );
+    lockDates: async (id, tenantId, connection) => {
+        const [rows] = await connection.query({
+            sql: 'SELECT start_date, estimated_end_date FROM projects WHERE id = ? AND tenant_id = ? FOR UPDATE',
+            dateStrings: ['DATE']
+        }, [id, tenantId]);
+        return rows[0];
+    },
 
-        return result.affectedRows > 0;
+    update: async (id, tenantId, changes, connection) => {
+        const columns = Object.keys(changes);
+        await connection.query(
+            'UPDATE projects SET ' + columns.map(key => '?? = ?').join(', ') +
+            ' WHERE id = ? AND tenant_id = ?',
+            [...columns.flatMap(key => [key, changes[key]]), id, tenantId]
+        );
+        // The locked row already established existence. Unchanged values are a valid update.
     },
 
     getStats: async (tenantId) => {

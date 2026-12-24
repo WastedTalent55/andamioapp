@@ -1,3 +1,4 @@
+import { ProjectEditActionComponent } from '../../../shared/ui/project-edit-action.component';
 import { QuoteAcceptanceService } from '../../../core/services/quote-acceptance.service';
 import { finalize } from 'rxjs';
 import { ProjectResultComponent } from '../../../shared/ui/project-result.component';
@@ -13,7 +14,7 @@ import { LucideAngularModule, MapPin, Phone, Wallet, Calendar, FileText, CircleC
 @Component({
   selector: 'app-board-card',
   standalone: true,
-  imports: [ProjectResultComponent, CommonModule, LucideAngularModule],
+  imports: [ProjectEditActionComponent, ProjectResultComponent, CommonModule, LucideAngularModule],
   templateUrl: './board-card.component.html',
   styleUrl: './board-card.component.css'
 })

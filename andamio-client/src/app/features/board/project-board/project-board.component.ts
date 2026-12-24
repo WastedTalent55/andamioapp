@@ -1,3 +1,4 @@
+import { ProjectSavedComponent } from '../../../shared/ui/project-saved.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { ProjectBoardService, BoardSummary } from '../../../core/services/project-board.service';
 import { CommonModule } from '@angular/common';
@@ -16,7 +17,7 @@ const EMPTY_BOARD: BoardSummary = {
 @Component({
   selector: 'app-project-board',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent, BoardColumnComponent, NewQuoteModalComponent],
+  imports: [ProjectSavedComponent, CommonModule, PageHeaderComponent, BoardColumnComponent, NewQuoteModalComponent],
   templateUrl: './project-board.component.html',
   styleUrl: './project-board.component.css'
 })
