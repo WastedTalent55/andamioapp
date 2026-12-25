@@ -1,4 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  afterNextRender, AfterRenderRef, Component, ElementRef, inject, Injector, OnDestroy, OnInit, QueryList, ViewChildren
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -18,9 +20,14 @@ import { calculateQuotePaymentSplit } from '../quote-payment';
   templateUrl: './quote-form.component.html',
   styleUrls: ['./quote-form.component.css']
 })
-export class QuoteFormComponent implements OnInit {
+export class QuoteFormComponent implements OnInit, OnDestroy {
   X = X;
   ClipboardList = ClipboardList;
+
+  @ViewChildren('laborDescription') private laborDescriptions!: QueryList<ElementRef<HTMLInputElement>>;
+  @ViewChildren('materialDescription') private materialDescriptions!: QueryList<ElementRef<HTMLInputElement>>;
+  private readonly injector = inject(Injector);
+  private pendingFocus?: AfterRenderRef;
 
   private location = inject(Location)
   private fb = inject(FormBuilder);
@@ -158,8 +165,31 @@ export class QuoteFormComponent implements OnInit {
       unit: [type === 'labor' ? 'SERVICIO' : 'LT', Validators.required]
     });
 
-    if (type === 'labor') this.laborItems.push(group);
-    else this.materialItems.push(group);
+    const items = type === 'labor' ? this.laborItems : this.materialItems;
+    items.push(group);
+
+    this.pendingFocus?.destroy();
+    const request = afterNextRender(() => {
+      // Blur can mark the previous control as touched. Let Angular finish its checks first.
+      queueMicrotask(() => {
+        if (this.pendingFocus !== request) return;
+        this.pendingFocus = undefined;
+        const index = items.controls.indexOf(group);
+        if (index < 0) return;
+
+        const descriptions = type === 'labor' ? this.laborDescriptions : this.materialDescriptions;
+        const input = descriptions.get(index)?.nativeElement;
+        if (!input?.isConnected) return;
+
+        input.focus({ preventScroll: true });
+        input.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+    }, { injector: this.injector });
+    this.pendingFocus = request;
+  }
+
+  ngOnDestroy() {
+    this.pendingFocus = undefined;
   }
 
   removeRow(type: 'labor' | 'material', index: number) {

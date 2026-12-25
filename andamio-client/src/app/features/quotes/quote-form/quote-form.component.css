@@ -93,6 +93,12 @@ main {
   letter-spacing: .12em;
 }
 
+.item-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
 .btn-add-industrial {
   display: inline-flex;
   align-items: center;
