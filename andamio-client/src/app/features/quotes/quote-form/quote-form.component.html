@@ -20,9 +20,6 @@
     <section class="form-section">
       <div class="section-header">
         <h4>MANO DE OBRA / SERVICIOS</h4>
-        <button type="button" class="btn-add-industrial" (click)="addRow('labor')">
-          <span class="icon">+</span> AÑADIR TRABAJO
-        </button>
       </div>
 
       <div class="table-header grid-row">
@@ -39,7 +36,7 @@
           <div [formGroupName]="$index" class="grid-row item-row">
             <label class="item-field description-field">
               <span class="field-label">Descripción del trabajo</span>
-              <input aria-label="Descripción" formControlName="description" placeholder="Ej: Pintura de cocina" class="input-desc">
+              <input #laborDescription aria-label="Descripción" formControlName="description" placeholder="Ej: Pintura de cocina" class="input-desc">
             </label>
             <label class="item-field">
               <span class="field-label">Precio unitario</span>
@@ -67,6 +64,12 @@
         }
       </div>
       
+      <div class="item-actions">
+        <button type="button" class="btn-add-industrial" (click)="addRow('labor')">
+          <span class="icon">+</span> AÑADIR TRABAJO
+        </button>
+      </div>
+
       <div class="section-subtotal">
         <span>SUBTOTAL MANO DE OBRA:</span>
         <span class="data-number">{{ laborTotal | currency }}</span>
@@ -76,9 +79,6 @@
     <section class="form-section">
       <div class="section-header">
         <h4>SUMINISTROS Y MATERIALES</h4>
-        <button type="button" class="btn-add-industrial" (click)="addRow('material')">
-          <span class="icon">+</span> AÑADIR MATERIAL
-        </button>
       </div>
 
       <div class="table-header grid-row">
@@ -95,7 +95,7 @@
     <div [formGroupName]="$index" class="grid-row item-row">
       <label class="item-field description-field">
               <span class="field-label">Descripción del material</span>
-              <input aria-label="Descripción" formControlName="description" placeholder="Ej: Sellador Alkafin" class="input-desc">
+              <input #materialDescription aria-label="Descripción" formControlName="description" placeholder="Ej: Sellador Alkafin" class="input-desc">
             </label>
             <label class="item-field">
               <span class="field-label">Precio unitario</span>
@@ -122,6 +122,12 @@
     <div class="empty-item-msg">AÑADE MATERIALES PARA CALCULAR LA UTILIDAD REAL.</div>
   }
 </div>
+
+      <div class="item-actions">
+        <button type="button" class="btn-add-industrial" (click)="addRow('material')">
+          <span class="icon">+</span> AÑADIR MATERIAL
+        </button>
+      </div>
 
       <div class="section-subtotal">
         <span>SUMA TOTAL DE MATERIALES:</span>
