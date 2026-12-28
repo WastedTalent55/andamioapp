@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import {CapitalizeOnBlurDirective} from '../../../shared/directives/capitalize-on-blur.directive';
+import { Component, OnInit, inject, QueryList, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { TenantService } from '../../../core/services/tenant.service';
@@ -8,11 +9,13 @@ import { LucideAngularModule, Camera, CircleCheck } from 'lucide-angular';
 @Component({
 selector: 'app-tenant-form',
 standalone: true,
-imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
+imports: [CapitalizeOnBlurDirective, CommonModule, ReactiveFormsModule, LucideAngularModule],
 templateUrl: './tenant-form.component.html',
 styleUrls: ['./tenant-form.component.css']
 })
 export class TenantFormComponent implements OnInit {
+  @ViewChildren(CapitalizeOnBlurDirective) private names!: QueryList<CapitalizeOnBlurDirective>;
+
   Camera = Camera;
   CircleCheck = CircleCheck;
 
@@ -100,6 +103,7 @@ export class TenantFormComponent implements OnInit {
   }
 
   saveTenant() {
+    if (this.names.some(field => !field.finish())) return;
   if (this.tenantForm.valid) {
     this.tenantService.saveTenantProfile(this.tenantForm.getRawValue()).subscribe({
       next: (res: any) => {

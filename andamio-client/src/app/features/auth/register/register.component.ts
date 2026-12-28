@@ -1,10 +1,13 @@
+import {CapitalizeOnBlurDirective} from '../../../shared/directives/capitalize-on-blur.directive';
 
 import {
   Component,
   NgZone,
   OnInit,
   AfterViewInit,
-  inject
+  inject,
+  QueryList,
+  ViewChildren
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -17,11 +20,13 @@ declare var google: any;
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CapitalizeOnBlurDirective, CommonModule, FormsModule, RouterLink],
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.css']
 })
 export class RegisterComponent implements OnInit, AfterViewInit {
+  @ViewChildren(CapitalizeOnBlurDirective) private names!: QueryList<CapitalizeOnBlurDirective>;
+
 
   private authService = inject(AuthService);
   private router = inject(Router);
@@ -98,6 +103,7 @@ export class RegisterComponent implements OnInit, AfterViewInit {
   }
 
   register() {
+    if (this.names.some(field => !field.finish())) return;
     this.errorMessage = '';
     this.registrationMessage = '';
 

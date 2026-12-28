@@ -1,6 +1,7 @@
+import {CapitalizeOnBlurDirective} from '../../../shared/directives/capitalize-on-blur.directive';
 import { ProjectResultComponent } from '../../../shared/ui/project-result.component';
 import { CreateProjectResponse } from '../../../core/services/project.service';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, QueryList, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -13,11 +14,13 @@ import { LucideAngularModule, X, HardHat } from 'lucide-angular';
 @Component({
   selector: 'app-project-form',
   standalone: true,
-  imports: [ProjectResultComponent, CommonModule, ReactiveFormsModule, LucideAngularModule],
+  imports: [CapitalizeOnBlurDirective, ProjectResultComponent, CommonModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './project-form.component.html',
   styleUrl: './project-form.component.css'
 })
 export class ProjectFormComponent implements OnInit {
+  @ViewChildren(CapitalizeOnBlurDirective) private names!: QueryList<CapitalizeOnBlurDirective>;
+
   X = X;
   HardHat = HardHat;
 
@@ -65,6 +68,7 @@ export class ProjectFormComponent implements OnInit {
   }
 
   onSubmit() {
+    if (this.names.some(field => !field.finish())) return;
     if (this.projectForm.invalid || this.submitting) return;
 
     this.submitting = true;

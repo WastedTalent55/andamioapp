@@ -14,14 +14,14 @@
         <div class="grid-row">
       <div class="form-group">
         <label for="customer-first_name">NOMBRE(S)</label>
-        <input id="customer-first_name" type="text" formControlName="first_name" class="form-control"
+        <input id="customer-first_name" type="text" formControlName="first_name" capitalizeOnBlur="person" personContext="given" class="form-control"
           [attr.aria-required]="embedded ? 'true' : null"
           [attr.aria-invalid]="embedded ? customerForm.get('first_name')?.touched && customerForm.get('first_name')?.invalid : null"
           [attr.aria-describedby]="embedded && customerForm.get('first_name')?.touched && customerForm.get('first_name')?.hasError('required') ? 'customer-name-error' : null" placeholder="Ej: Paquita">
       </div>
       <div class="form-group">
         <label for="customer-last_name">APELLIDO(S)</label>
-        <input id="customer-last_name" type="text" formControlName="last_name" class="form-control" placeholder="Ej: Salas">
+        <input id="customer-last_name" type="text" formControlName="last_name" capitalizeOnBlur="person" personContext="surname" class="form-control" placeholder="Ej: Salas">
       </div>
     </div>
 
@@ -39,7 +39,7 @@
       </app-address-autocomplete>
 
       <div class="manual-address-block" *ngIf="manualAddressMode">
-        <input id="customer-address" type="text" formControlName="address" class="form-control"
+        <input id="customer-address" type="text" formControlName="address" capitalizeOnBlur="address" class="form-control"
           [attr.aria-required]="embedded ? 'true' : null"
           [attr.aria-invalid]="embedded ? customerForm.get('address')?.touched && customerForm.get('address')?.invalid : null"
           [attr.aria-describedby]="embedded && customerForm.get('address')?.touched && customerForm.get('address')?.hasError('required') ? 'customer-address-error' : null" placeholder="Dirección completa: calle, número, colonia, ciudad, CP">
