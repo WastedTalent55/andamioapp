@@ -1,5 +1,6 @@
+import {CapitalizeOnBlurDirective} from '../../../shared/directives/capitalize-on-blur.directive';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, OnInit, inject, ElementRef, AfterViewInit, NgZone, DestroyRef, Input, Output, EventEmitter, HostBinding } from '@angular/core';
+import { Component, OnInit, inject, ElementRef, AfterViewInit, NgZone, DestroyRef, Input, Output, EventEmitter, HostBinding, QueryList, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CustomerService } from '../../../core/services/customer.service';
@@ -17,6 +18,7 @@ declare var google: any;
   selector: 'app-customer-form',
   standalone: true,
   imports: [
+    CapitalizeOnBlurDirective,
     CommonModule, 
     ReactiveFormsModule, 
     AddressAutocompleteComponent,
@@ -27,6 +29,8 @@ declare var google: any;
   styleUrl: './customer-form.component.css'
 })
 export class CustomerFormComponent implements OnInit {
+  @ViewChildren(CapitalizeOnBlurDirective) private names!: QueryList<CapitalizeOnBlurDirective>;
+
   @Input() embedded = false;
   @Output() customerCreated = new EventEmitter<Customer>();
   @Output() cancelled = new EventEmitter<void>();
@@ -137,6 +141,7 @@ export class CustomerFormComponent implements OnInit {
   }
 
   onSubmit() {
+    if (this.names.some(field => !field.finish())) return;
     if (this.submitting || this.creationUncertain) return;
     if (this.embedded && this.createdCustomerId) {
       this.recoverCreatedCustomer();
